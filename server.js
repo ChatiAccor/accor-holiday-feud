@@ -12,7 +12,15 @@ const app = express();
 
 const server = http.createServer(app);
 
-const io = new Server(server, { cors: { origin: '*' } });
+const io = new Server(server, {
+
+  cors: { origin: '*' },
+
+  pingInterval: 10000,
+
+  pingTimeout: 20000
+
+});
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -45,6 +53,42 @@ let gameState = {
   finalists: []
 
 };
+
+// Throttled broadcast to handle 180+ concurrent submissions smoothly
+
+let broadcastTimer = null;
+
+function scheduleBroadcast(immediate = false) {
+
+  if (immediate) {
+
+    if (broadcastTimer) {
+
+      clearTimeout(broadcastTimer);
+
+      broadcastTimer = null;
+
+    }
+
+    io.emit('state_sync', gameState);
+
+    return;
+
+  }
+
+  if (!broadcastTimer) {
+
+    broadcastTimer = setTimeout(() => {
+
+      broadcastTimer = null;
+
+      io.emit('state_sync', gameState);
+
+    }, 250);
+
+  }
+
+}
 
 function normalize(str) {
 
@@ -106,8 +150,6 @@ function similarity(s1, s2) {
 
 io.on('connection', (socket) => {
 
-  // Unique Name Join & Reconnect
-
   socket.on('player_join', ({ playerId, name }) => {
 
     if (!playerId) return;
@@ -121,8 +163,6 @@ io.on('connection', (socket) => {
       return;
 
     }
-
-    // Enforce unique names across different playerIds (case-insensitive)
 
     const duplicate = Object.values(gameState.players).find(
 
@@ -156,7 +196,9 @@ io.on('connection', (socket) => {
 
         lastPoints: 0,
 
-        lastBreakdown: ''
+        lastBreakdown: '',
+
+        lastWasTrial: false
 
       };
 
@@ -168,15 +210,17 @@ io.on('connection', (socket) => {
 
     socket.emit('join_success', gameState.players[playerId]);
 
-    io.emit('state_sync', gameState);
+    scheduleBroadcast(false);
 
   });
 
-  // Host Controls
-
   socket.on('host_action', ({ action, payload }) => {
 
-    DECKS = loadQuestions();
+    if (action === 'SET_DECK' || action === 'START_LOBBY') {
+
+      DECKS = loadQuestions();
+
+    }
 
     if (action === 'SET_DECK') {
 
@@ -187,22 +231,6 @@ io.on('connection', (socket) => {
       gameState.stage2Index = 0;
 
       gameState.stage3Index = 0;
-
-    }
-
-    else if (action === 'KICK_PLAYER') {
-
-      const targetId = payload?.playerId;
-
-      if (targetId && gameState.players[targetId]) {
-
-        delete gameState.players[targetId];
-
-        gameState.finalists = gameState.finalists.filter(f => f.id !== targetId);
-
-        io.emit('player_kicked', { playerId: targetId });
-
-      }
 
     }
 
@@ -232,6 +260,8 @@ io.on('connection', (socket) => {
 
         p.lastBreakdown = '';
 
+        p.lastWasTrial = false;
+
       });
 
     }
@@ -252,6 +282,8 @@ io.on('connection', (socket) => {
 
         p.lastBreakdown = '';
 
+        p.lastWasTrial = false;
+
       });
 
     }
@@ -262,6 +294,8 @@ io.on('connection', (socket) => {
 
       const q = DECKS[gameState.deck].stage1[gameState.stage1Index];
 
+      const isTrial = Boolean(q.isTrial);
+
       Object.values(gameState.players).forEach(player => {
 
         let earned = 0;
@@ -269,6 +303,8 @@ io.on('connection', (socket) => {
         let exact = 0;
 
         let close = 0;
+
+        player.lastWasTrial = isTrial;
 
         if (Array.isArray(player.currentAnswer)) {
 
@@ -292,11 +328,27 @@ io.on('connection', (socket) => {
 
           });
 
-          player.lastBreakdown = `${exact} exact spot${exact === 1 ? '' : 's'} (+${exact * 20}), ${close} off-by-one (+${close * 10})`;
+          if (isTrial) {
+
+            player.lastBreakdown = `Warm-up complete! You got ${exact} exact and ${close} off-by-one. Real points begin on Question 1!`;
+
+            earned = 0;
+
+          } else {
+
+            player.lastBreakdown = `${exact} exact spot${exact === 1 ? '' : 's'} (+${exact * 20}), ${close} off-by-one (+${close * 10})`;
+
+          }
 
         } else {
 
-          player.lastBreakdown = 'No ranking locked in before the reveal.';
+          player.lastBreakdown = isTrial
+
+            ? 'Warm-up round complete! Get ready for Question 1.'
+
+            : 'No ranking locked in before the reveal.';
+
+          earned = 0;
 
         }
 
@@ -328,6 +380,8 @@ io.on('connection', (socket) => {
 
         p.lastBreakdown = '';
 
+        p.lastWasTrial = false;
+
       });
 
     }
@@ -336,21 +390,35 @@ io.on('connection', (socket) => {
 
       if (gameState.phase !== 'STAGE_2') return;
 
+      const q = DECKS[gameState.deck].stage2[gameState.stage2Index];
+
+      const isTrial = Boolean(q.isTrial);
+
       const clusters = [];
 
       Object.values(gameState.players).forEach(p => {
 
         p.lastPoints = 0;
 
+        p.lastWasTrial = isTrial;
+
         if (!p.currentAnswer || typeof p.currentAnswer !== 'string') {
 
-          p.lastBreakdown = 'No answer submitted before the reveal.';
+          p.lastBreakdown = isTrial
+
+            ? 'Warm-up round complete! Real points begin on Question 1.'
+
+            : 'No answer submitted before the reveal.';
 
           return;
 
         }
 
-        p.lastBreakdown = `Your answer "${p.currentAnswer}" didn't make the Top 5 board.`;
+        p.lastBreakdown = isTrial
+
+          ? `Warm-up answer "${p.currentAnswer}" recorded! Real points begin on Question 1.`
+
+          : `Your answer "${p.currentAnswer}" didn't make the Top 5 board.`;
 
         const clean = normalize(p.currentAnswer);
 
@@ -384,7 +452,7 @@ io.on('connection', (socket) => {
 
       top5.forEach((c, rankIdx) => {
 
-        const pts = c.count * 10;
+        const pts = isTrial ? 0 : c.count * 10;
 
         const others = c.count - 1;
 
@@ -394,11 +462,19 @@ io.on('connection', (socket) => {
 
           p.lastPoints = pts;
 
-          p.lastBreakdown = others > 0
+          if (isTrial) {
 
-            ? `#${rankIdx + 1} on the board! Matched "${c.display}" with ${others} colleague${others === 1 ? '' : 's'}.`
+            p.lastBreakdown = `#${rankIdx + 1} on the practice board ("${c.display}")! Zero points — real scoring starts on Question 1.`;
 
-            : `#${rankIdx + 1} on the board! ("${c.display}")`;
+          } else {
+
+            p.lastBreakdown = others > 0
+
+              ? `#${rankIdx + 1} on the board! Matched "${c.display}" with ${others} colleague${others === 1 ? '' : 's'}.`
+
+              : `#${rankIdx + 1} on the board! ("${c.display}")`;
+
+          }
 
         });
 
@@ -420,6 +496,12 @@ io.on('connection', (socket) => {
 
         gameState.finalists = sorted.slice(0, 5).map(([id, p]) => ({ id, name: p.name, score: p.score, votes: 0 }));
 
+      } else {
+
+        // Reset per-question vote counter while keeping finalist lineup
+
+        gameState.finalists.forEach(f => { f.votes = 0; });
+
       }
 
       gameState.phase = 'STAGE_3';
@@ -434,7 +516,23 @@ io.on('connection', (socket) => {
 
     }
 
-    io.emit('state_sync', gameState);
+    else if (action === 'KICK_PLAYER') {
+
+      const targetId = payload?.playerId;
+
+      if (targetId && gameState.players[targetId]) {
+
+        delete gameState.players[targetId];
+
+        gameState.finalists = gameState.finalists.filter(f => f.id !== targetId);
+
+        io.emit('player_kicked', { playerId: targetId });
+
+      }
+
+    }
+
+    scheduleBroadcast(true);
 
   });
 
@@ -448,7 +546,9 @@ io.on('connection', (socket) => {
 
       gameState.players[pId].locked = true;
 
-      io.emit('state_sync', gameState);
+      socket.emit('answer_locked');
+
+      scheduleBroadcast(false);
 
     }
 
@@ -462,13 +562,17 @@ io.on('connection', (socket) => {
 
     if (!gameState.players[pId].locked) {
 
+      const q = DECKS[gameState.deck].stage3[gameState.stage3Index];
+
+      const isTrial = Boolean(q && q.isTrial);
+
       const f = gameState.finalists.find(x => x.id === finalistId);
 
       if (f) {
 
         f.votes = (f.votes || 0) + 1;
 
-        if (gameState.players[finalistId]) {
+        if (!isTrial && gameState.players[finalistId]) {
 
           gameState.players[finalistId].score += 25;
 
@@ -476,7 +580,9 @@ io.on('connection', (socket) => {
 
         gameState.players[pId].locked = true;
 
-        io.emit('state_sync', gameState);
+        socket.emit('answer_locked');
+
+        scheduleBroadcast(false);
 
       }
 
@@ -496,4 +602,4 @@ app.get('/api/questions', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Accor Feud server running on port ${PORT}`));
