@@ -1,757 +1,820 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Accor Holiday Feud - Host Stage</title>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <style>
-    @keyframes popIn {
-      0% { transform: scale(0.92) translateY(8px); opacity: 0; }
-      100% { transform: scale(1) translateY(0); opacity: 1; }
-    }
-    .animate-pop { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-    @keyframes shinePulse {
-      0%, 100% {
-        transform: scale(1);
-        box-shadow: 0 0 10px rgba(250, 204, 21, 0.75), 0 0 22px rgba(250, 204, 21, 0.45);
-        filter: brightness(1.1);
-      }
-      50% {
-        transform: scale(1.1);
-        box-shadow: 0 0 20px rgba(250, 204, 21, 1), 0 0 38px rgba(250, 204, 21, 0.85);
-        filter: brightness(1.35);
-      }
-    }
-    .btn-next-shine {
-      animation: shinePulse 1.15s infinite ease-in-out;
-      border: 2px solid #fde047 !important;
-      background-color: #ca8a04 !important;
-      color: #ffffff !important;
-      border-radius: 0.375rem;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Accor Holiday Feud - Host Stage</title>
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+{
+box-sizing: border-box;
+}
+body {
+margin: 0;
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+background-color: #020617;
+color: #ffffff;
+}
+/* Bulletproof Side-by-Side Stage + Leaderboard Grid /
+.host-layout {
+display: grid;
+grid-template-columns: minmax(0, 1fr) 340px;
+gap: 1.25rem;
+width: 100%;
+max-width: 1500px;
+margin: 0 auto;
+padding: 1.25rem;
+flex: 1;
+align-items: stretch;
+}
+@media (max-width: 820px) {
+.host-layout {
+grid-template-columns: 1fr;
+}
+}
+.stage-panel {
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+min-height: calc(100vh - 96px);
+width: 100%;
+}
+.stage-center {
+flex: 1;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+text-align: center;
+width: 100%;
+padding: 0.5rem 0;
+}
+.sidebar-panel {
+display: flex;
+flex-direction: column;
+max-height: calc(100vh - 96px);
+min-height: 420px;
+width: 100%;
+}
+.podium-grid {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 1rem;
+align-items: end;
+width: 100%;
+max-width: 680px;
+margin: 0 auto;
+padding-top: 0.75rem;
+}
+.podium-step-hidden {
+opacity: 0;
+transform: translateY(28px) scale(0.92);
+pointer-events: none;
+}
+.podium-step-visible {
+opacity: 1;
+transform: translateY(0) scale(1);
+transition: all 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes popIn {
+0% { transform: scale(0.94) translateY(8px); opacity: 0; }
+100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.animate-pop { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes shinePulse {
+0%, 100% {
+transform: scale(1);
+box-shadow: 0 0 10px rgba(250, 204, 21, 0.75), 0 0 22px rgba(250, 204, 21, 0.45);
+filter: brightness(1.1);
+}
+50% {
+transform: scale(1.08);
+box-shadow: 0 0 20px rgba(250, 204, 21, 1), 0 0 38px rgba(250, 204, 21, 0.85);
+filter: brightness(1.35);
+}
+}
+.btn-next-shine {
+animation: shinePulse 1.15s infinite ease-in-out;
+border: 2px solid #fde047 !important;
+background-color: #ca8a04 !important;
+color: #ffffff !important;
+border-radius: 0.375rem;
+}
+</style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen flex flex-col font-sans select-none overflow-x-hidden">
-
-  <!-- Strike Overlay -->
-  <div id="strike-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-red-950/30">
-    <div class="text-[180px] font-black text-red-500 border-[14px] border-red-500 rounded-3xl px-14 py-2 bg-slate-950/90 shadow-[0_0_80px_rgba(239,68,68,0.8)] animate-bounce">
-      ✕
-    </div>
-  </div>
-
-  <!-- Top Control Bar -->
-  <header class="p-3 bg-slate-900/95 border-b border-slate-800 flex justify-between items-center flex-wrap gap-2 shadow-lg">
-    <div class="flex items-center gap-2">
-      <span class="text-2xl">🏨🎄</span>
-      <select id="deck-selector" onchange="switchDeck(this.value)" class="lockable-ctrl bg-slate-800 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold text-amber-300 focus:outline-none transition">
-        <option value="day1">Day 1: Revenue & BI</option>
-        <option value="day2">Day 2: Full Funnel Marketing</option>
-      </select>
-      <button id="btn-lobby" onclick="sendAction('START_LOBBY')" class="lockable-ctrl px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700 transition">Lobby / Reset</button>
-    </div>
-
-    <!-- Stage Steppers -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <!-- Round 1 (Trial + 5 Scored) -->
-      <div class="flex items-center bg-blue-950/80 border border-blue-800 rounded-lg px-2 py-1">
-        <span class="text-xs font-bold text-blue-300 mr-1.5">R1 Rank:</span>
-        <button id="btn-s1-prev" onclick="stepS1(-1)" class="lockable-ctrl px-1 text-xs font-bold text-blue-200 hover:text-white transition">◀</button>
-        <span id="s1-indicator" class="text-xs font-mono font-bold text-amber-300 px-1 min-w-[54px] text-center">TRIAL</span>
-        <button id="btn-s1-next" onclick="stepS1(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-blue-200 hover:text-white transition">▶</button>
-        <button id="btn-s1-start" onclick="startS1()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-blue-600 hover:bg-blue-500 rounded text-xs font-bold transition">Start</button>
-        <button id="btn-s1-reveal" onclick="revealS1()" class="lockable-ctrl ml-1.5 px-2.5 py-0.5 bg-blue-700 hover:bg-blue-600 rounded text-xs font-black transition">Reveal</button>
-      </div>
-
-      <!-- Round 2 (Trial + 20 Scored) -->
-      <div class="flex items-center bg-emerald-950/80 border border-emerald-800 rounded-lg px-2 py-1">
-        <span class="text-xs font-bold text-emerald-300 mr-1.5">R2 Vote:</span>
-        <button id="btn-s2-prev" onclick="stepS2(-1)" class="lockable-ctrl px-1 text-xs font-bold text-emerald-200 hover:text-white transition">◀</button>
-        <span id="s2-indicator" class="text-xs font-mono font-bold text-amber-300 px-1 min-w-[60px] text-center">TRIAL</span>
-        <button id="btn-s2-next" onclick="stepS2(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-emerald-200 hover:text-white transition">▶</button>
-        <button id="btn-s2-start" onclick="startS2()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-bold transition">Start</button>
-        <button id="btn-s2-reveal" onclick="revealS2()" class="lockable-ctrl ml-1.5 px-2.5 py-0.5 bg-emerald-700 hover:bg-emerald-600 rounded text-xs font-black transition">Reveal</button>
-      </div>
-
-      <!-- Round 3 (Trial + 3 Scored) -->
-      <div class="flex items-center bg-purple-950/80 border border-purple-800 rounded-lg px-2 py-1">
-        <span class="text-xs font-bold text-purple-300 mr-1.5">Finale:</span>
-        <button id="btn-s3-prev" onclick="stepS3(-1)" class="lockable-ctrl px-1 text-xs font-bold text-purple-200 hover:text-white transition">◀</button>
-        <span id="s3-indicator" class="text-xs font-mono font-bold text-amber-300 px-1 min-w-[54px] text-center">TRIAL</span>
-        <button id="btn-s3-next" onclick="stepS3(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-purple-200 hover:text-white transition">▶</button>
-        <button id="btn-s3-start" onclick="startS3()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-purple-600 hover:bg-purple-500 rounded text-xs font-bold transition">Start</button>
-        <button id="btn-s3-vote" onclick="openS3Vote()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-purple-800 hover:bg-purple-700 rounded text-xs font-black transition">Open Voting</button>
-      </div>
-    </div>
-
-    <!-- Spectacle & Audio Controls -->
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <button id="btn-voice-toggle" onclick="toggleVoice()" class="px-2.5 py-1.5 bg-emerald-900/60 border border-emerald-700 text-emerald-300 rounded-lg text-xs font-bold">
-        🔊 Voice: ON
-      </button>
-      <button onclick="announceTop3(false)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-bold text-amber-300" title="Announce Top 3 players on demand">
-        🎅 Announce Top 3
-      </button>
-      <button onclick="triggerStrike()" class="px-2.5 py-1.5 bg-red-900/70 hover:bg-red-800 border border-red-700 rounded-lg text-xs font-bold text-red-200" title="Family Feud Strike Buzzer">
-        ❌ Strike
-      </button>
-      <button id="btn-podium" onclick="triggerWinner()" class="lockable-ctrl px-3 py-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 rounded-lg text-xs font-black shadow transition">
-        🏆 Podium
-      </button>
-      <button id="btn-csv" onclick="exportCSV()" class="lockable-ctrl px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700 text-slate-300 transition">
-        CSV
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Stage + Sidebar -->
-  <main class="flex-1 p-6 grid grid-cols-3 gap-6 max-w-7xl mx-auto w-full">
-
-    <!-- Main Presentation Stage -->
-    <div class="col-span-2 bg-gradient-to-b from-slate-900 to-slate-900/70 border border-slate-800 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden shadow-2xl">
-      
-      <!-- Top Live Telemetry Bar -->
-      <div id="stage-telemetry" class="hidden w-full space-y-2 mb-4">
-        <div class="flex justify-between items-center text-xs font-bold">
-          <div class="flex items-center gap-2">
-            <span id="telemetry-label" class="text-slate-400 uppercase tracking-wider">Answers Locked In:</span>
-            <span id="submission-counter" class="text-emerald-400 font-mono text-sm">0 / 0</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span id="timer-display" class="font-mono text-base font-black text-amber-400">45s</span>
-            <button onclick="addTime(15)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-[11px] text-slate-300">+15s</button>
-          </div>
-        </div>
-        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-          <div id="submission-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Center Content Container -->
-      <div class="flex-1 flex flex-col justify-center items-center text-center">
-
-        <!-- Lobby / QR -->
-        <div id="view-lobby" class="space-y-5 animate-pop">
-          <div class="inline-block px-4 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-widest" id="lobby-deck-badge">
-            Day 1: Revenue & BI
-          </div>
-          <h2 class="text-4xl font-black text-white tracking-tight">SCAN TO JOIN THE FEUD</h2>
-          <div id="qrcode" class="p-4 bg-white rounded-2xl inline-block shadow-[0_0_50px_rgba(251,191,36,0.2)]"></div>
-          <p class="text-slate-400 text-sm font-semibold">
-            Or visit <a href="https://www.chaitanyasoni.com/christmaswithchati" target="_blank" class="text-amber-300 font-mono text-lg underline hover:text-amber-200">www.chaitanyasoni.com/christmaswithchati</a>
-          </p>
-        </div>
-
-        <!-- Stage 1 View -->
-        <div id="view-stage1" class="hidden w-full max-w-2xl space-y-4">
-          <div class="flex justify-center items-center gap-2">
-            <span class="text-xs uppercase font-bold tracking-widest text-blue-400 bg-blue-950/80 border border-blue-800/60 px-3 py-1 rounded-full">Round 1: Rapid Ranking</span>
-            <span id="s1-trial-badge" class="hidden text-xs uppercase font-black tracking-widest text-sky-300 bg-sky-900/80 border border-sky-500/60 px-3 py-1 rounded-full">🎯 Practice Round (0 Pts)</span>
-          </div>
-          <h2 id="s1-active-prompt" class="text-2xl font-black text-white leading-snug"></h2>
-          <div id="stage1-reveal-list" class="space-y-2.5 mt-4 text-left"></div>
-        </div>
-
-        <!-- Stage 2 View -->
-        <div id="view-stage2" class="hidden w-full max-w-2xl space-y-4">
-          <div class="flex justify-center items-center gap-2">
-            <span class="text-xs uppercase font-bold tracking-widest text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-3 py-1 rounded-full">Round 2: Public Voting (Hivemind)</span>
-            <span id="s2-trial-badge" class="hidden text-xs uppercase font-black tracking-widest text-sky-300 bg-sky-900/80 border border-sky-500/60 px-3 py-1 rounded-full">🎯 Practice Round (0 Pts)</span>
-          </div>
-          <h2 id="s2-active-prompt" class="text-2xl font-black text-white leading-snug"></h2>
-          <div id="stage2-reveal-list" class="space-y-2.5 mt-4 text-left"></div>
-        </div>
-
-        <!-- Stage 3 View -->
-        <div id="view-stage3" class="hidden w-full max-w-2xl space-y-4">
-          <div class="flex justify-center items-center gap-2">
-            <span class="text-xs uppercase font-bold tracking-widest text-purple-400 bg-purple-950/80 border border-purple-800/60 px-3 py-1 rounded-full">Round 3: Final Showdown</span>
-            <span id="s3-trial-badge" class="hidden text-xs uppercase font-black tracking-widest text-sky-300 bg-sky-900/80 border border-sky-500/60 px-3 py-1 rounded-full">🎯 Practice Round (0 Pts)</span>
-          </div>
-          <h2 id="s3-active-prompt" class="text-2xl font-black text-white leading-snug"></h2>
-          <p id="s3-sub-status" class="text-xs font-bold text-purple-300 uppercase tracking-wider"></p>
-          <div id="stage3-votes-list" class="space-y-2.5 mt-4 text-left"></div>
-        </div>
-
-        <!-- Podium View -->
-        <div id="view-podium" class="hidden w-full max-w-2xl space-y-6 animate-pop">
-          <div>
-            <div class="text-6xl mb-2">🎄🏆🎄</div>
-            <h2 class="text-4xl font-black text-amber-400 tracking-wide">HOLIDAY CHAMPIONS</h2>
-          </div>
-          <div class="grid grid-cols-3 gap-4 items-end pt-4">
-            <div class="bg-slate-800/90 border border-slate-600 rounded-t-2xl p-4 h-40 flex flex-col justify-between">
-              <div class="text-2xl">🥈</div>
-              <div id="podium-2-name" class="font-bold text-slate-200 truncate text-base">—</div>
-              <div id="podium-2-score" class="text-xs font-mono text-slate-400">0 pts</div>
-            </div>
-            <div class="bg-gradient-to-b from-amber-500/30 to-amber-900/30 border-2 border-amber-400 rounded-t-2xl p-4 h-52 flex flex-col justify-between shadow-[0_0_40px_rgba(251,191,36,0.3)]">
-              <div class="text-4xl animate-bounce">👑</div>
-              <div id="podium-1-name" class="font-black text-amber-300 truncate text-xl">—</div>
-              <div id="podium-1-score" class="text-sm font-mono font-bold text-white">0 pts</div>
-            </div>
-            <div class="bg-slate-800/90 border border-amber-800/70 rounded-t-2xl p-4 h-32 flex flex-col justify-between">
-              <div class="text-2xl">🥉</div>
-              <div id="podium-3-name" class="font-bold text-amber-200/80 truncate text-base">—</div>
-              <div id="podium-3-score" class="text-xs font-mono text-slate-400">0 pts</div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- Live Leaderboard Sidebar -->
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex flex-col shadow-xl">
-      <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
-        <span class="font-bold text-xs text-slate-400 uppercase tracking-widest">Live Leaderboard</span>
-        <span id="player-count" class="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-xs font-bold">
-          0 Players
-        </span>
-      </div>
-      <div id="leaderboard" class="flex-1 overflow-y-auto space-y-1.5 text-sm pr-1 max-h-[540px]"></div>
-    </div>
-  </main>
-
-  <script>
-    const socket = io();
-    let currentPlayers = {};
-    let cachedQuestions = null;
-    let currentDeck = 'day1';
-    let s1Idx = 0;
-    let s2Idx = 0;
-    let s3Idx = 0;
-    let voiceEnabled = true;
-    let timerInterval = null;
-    let timeLeft = 45;
-    let steppedReadyBtn = null;
-
-    fetch('/api/questions').then(r => r.json()).then(q => cachedQuestions = q);
-
-    new QRCode(document.getElementById("qrcode"), {
-      text: "https://www.chaitanyasoni.com/christmaswithchati",
-      width: 230,
-      height: 230
-    });
-
-    function formatStepperLabel(idx, scoredTotal) {
-      return idx === 0 ? 'TRIAL' : `Q ${idx}/${scoredTotal}`;
-    }
-
-    // --- VOICE ANNOUNCER ENGINE ---
-    function speak(text, isCountdown = false) {
-      if (!voiceEnabled || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text));
-      const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(v =>
-        v.name.includes('Google UK English Male') ||
-        v.name.includes('Daniel') ||
-        v.name.includes('Arthur') ||
-        (v.lang.startsWith('en') && v.name.toLowerCase().includes('male'))
-      );
-      if (preferred) utter.voice = preferred;
-      utter.pitch = isCountdown ? 0.85 : 0.8;
-      utter.rate = isCountdown ? 1.18 : 0.96;
-      window.speechSynthesis.speak(utter);
-    }
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
-
-    function toggleVoice() {
-      voiceEnabled = !voiceEnabled;
-      const btn = document.getElementById('btn-voice-toggle');
-      if (voiceEnabled) {
-        btn.innerText = '🔊 Voice: ON';
-        btn.className = 'px-2.5 py-1.5 bg-emerald-900/60 border border-emerald-700 text-emerald-300 rounded-lg text-xs font-bold';
-        speak('Ho ho ho! Voice announcer activated.');
-      } else {
-        window.speechSynthesis.cancel();
-        btn.innerText = '🔇 Voice: OFF';
-        btn.className = 'px-2.5 py-1.5 bg-slate-800 border border-slate-700 text-slate-400 rounded-lg text-xs font-bold';
-      }
-    }
-
-    function announceTop3(isFinalPodium = false) {
-      const sorted = Object.values(currentPlayers).sort((a, b) => b.score - a.score);
-      if (sorted.length === 0) {
-        speak('Ho ho ho! Waiting for players to scan the code and join the lobby!');
-        return;
-      }
-
-      const intro = isFinalPodium
-        ? 'Ho ho ho! Merry Christmas! Here are your Accor Holiday Feud top 3!'
-        : 'Ho ho ho! Here is your current top 3!';
-
-      if (sorted.length === 1) {
-        speak(`${intro} In first place, ${sorted[0].name} with ${sorted[0].score} points! Ho ho ho!`);
-      } else if (sorted.length === 2) {
-        speak(`${intro} In second place, ${sorted[1].name} with ${sorted[1].score} points. And in first place, ${sorted[0].name} with ${sorted[0].score} points! Ho ho ho!`);
-      } else {
-        const crownLabel = isFinalPodium ? 'And your grand champion, in first place' : 'And in first place, leading the pack';
-        speak(`${intro} In third place, ${sorted[2].name} with ${sorted[2].score} points. In second place, ${sorted[1].name} with ${sorted[1].score} points. ${crownLabel}, ${sorted[0].name} with ${sorted[0].score} points! Ho ho ho!`);
-      }
-    }
-
-    // --- UI LOCKING & GUIDED NEXT-STEP HIGHLIGHT ---
-    function clearAllShine() {
-      document.querySelectorAll('.btn-next-shine').forEach(el => el.classList.remove('btn-next-shine'));
-    }
-
-    function updateControlLockState(phase) {
-      const allLockable = document.querySelectorAll('.lockable-ctrl');
-      const r1Reveal = document.getElementById('btn-s1-reveal');
-      const r2Reveal = document.getElementById('btn-s2-reveal');
-      const r3Vote = document.getElementById('btn-s3-vote');
-
-      clearAllShine();
-
-      if (phase === 'STAGE_1') {
-        steppedReadyBtn = null;
-        allLockable.forEach(el => {
-          el.disabled = true;
-          el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        });
-        r1Reveal.disabled = false;
-        r1Reveal.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        r1Reveal.classList.add('btn-next-shine');
-      }
-      else if (phase === 'STAGE_2') {
-        steppedReadyBtn = null;
-        allLockable.forEach(el => {
-          el.disabled = true;
-          el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        });
-        r2Reveal.disabled = false;
-        r2Reveal.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        r2Reveal.classList.add('btn-next-shine');
-      }
-      else if (phase === 'STAGE_3_ANSWER') {
-        steppedReadyBtn = null;
-        allLockable.forEach(el => {
-          el.disabled = true;
-          el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        });
-        r3Vote.disabled = false;
-        r3Vote.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        r3Vote.classList.add('btn-next-shine');
-      }
-      else {
-        // Unlock all controls
-        allLockable.forEach(el => {
-          el.disabled = false;
-          el.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
-        });
-
-        // If host just stepped ▶ to a new question, shine that round's Start button
-        if (steppedReadyBtn) {
-          const target = document.getElementById(steppedReadyBtn);
-          if (target) target.classList.add('btn-next-shine');
-          return;
-        }
-
-        // After Reveal, always highlight the Next (▶) button (never ◀) or the next round's Start button
-        if (phase === 'STAGE_1_REVEAL') {
-          if (s1Idx < 5) {
-            document.getElementById('btn-s1-next').classList.add('btn-next-shine');
-          } else {
-            document.getElementById('btn-s2-start').classList.add('btn-next-shine');
-          }
-        }
-        else if (phase === 'STAGE_2_REVEAL') {
-          if (s2Idx < 20) {
-            document.getElementById('btn-s2-next').classList.add('btn-next-shine');
-          } else {
-            document.getElementById('btn-s3-start').classList.add('btn-next-shine');
-          }
-        }
-        else if (phase === 'STAGE_3_VOTE') {
-          if (s3Idx < 3) {
-            document.getElementById('btn-s3-next').classList.add('btn-next-shine');
-          } else {
-            document.getElementById('btn-podium').classList.add('btn-next-shine');
-          }
-        }
-      }
-    }
-
-    // --- SOUND EFFECTS ENGINE ---
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-    function playChime() {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-      osc.start(); osc.stop(audioCtx.currentTime + 0.5);
-    }
-
-    function playRevealDing() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.45);
-        osc.start(audioCtx.currentTime + i * 0.08);
-        osc.stop(audioCtx.currentTime + i * 0.08 + 0.45);
-      });
-    }
-
-    function triggerStrike() {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sawtooth';
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.frequency.setValueAtTime(110, audioCtx.currentTime);
-      osc.frequency.linearRampToValueAtTime(75, audioCtx.currentTime + 0.45);
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-      osc.start(); osc.stop(audioCtx.currentTime + 0.5);
-
-      const overlay = document.getElementById('strike-overlay');
-      overlay.classList.remove('hidden');
-      setTimeout(() => overlay.classList.add('hidden'), 1100);
-    }
-
-    // --- COUNTDOWN TIMER WITH 10-SECOND VOICE ---
-    function startTimer(seconds = 45) {
-      clearInterval(timerInterval);
-      timeLeft = seconds;
-      updateTimerUI();
-      timerInterval = setInterval(() => {
-        timeLeft--;
-        updateTimerUI();
-        if (timeLeft <= 10 && timeLeft >= 1) {
-          speak(timeLeft, true);
-        }
-        if (timeLeft <= 0) {
-          clearInterval(timerInterval);
-          playChime();
-        }
-      }, 1000);
-    }
-
-    function addTime(extra) {
-      timeLeft += extra;
-      updateTimerUI();
-    }
-
-    function stopTimer() {
-      clearInterval(timerInterval);
-    }
-
-    function updateTimerUI() {
-      const el = document.getElementById('timer-display');
-      el.innerText = `${timeLeft}s`;
-      el.className = timeLeft <= 10
-        ? 'font-mono text-base font-black text-red-400 animate-pulse'
-        : 'font-mono text-base font-black text-amber-400';
-    }
-
-    // --- HOST ACTIONS ---
-    function sendAction(action, payload = {}) {
-      steppedReadyBtn = null;
-      socket.emit('host_action', { action, payload });
-      playChime();
-    }
-
-    function switchDeck(deck) {
-      currentDeck = deck;
-      document.getElementById('lobby-deck-badge').innerText =
-        deck === 'day1' ? 'Day 1: Revenue & BI' : 'Day 2: Full Funnel Marketing';
-      sendAction('SET_DECK', { deck });
-    }
-
-    function kickPlayer(playerId, name) {
-      if (confirm(`Remove "${name}" from the game?`)) {
-        sendAction('KICK_PLAYER', { playerId });
-      }
-    }
-
-    function stepS1(delta) {
-      if (!cachedQuestions) return;
-      const list = (cachedQuestions[currentDeck] || cachedQuestions['day1']).stage1;
-      s1Idx = Math.max(0, Math.min(list.length - 1, s1Idx + delta));
-      document.getElementById('s1-indicator').innerText = formatStepperLabel(s1Idx, 5);
-      if (delta > 0) {
-        clearAllShine();
-        steppedReadyBtn = 'btn-s1-start';
-        document.getElementById('btn-s1-start').classList.add('btn-next-shine');
-      }
-    }
-    function startS1() {
-      sendAction('SET_STAGE_1_QUESTION', { index: s1Idx });
-      startTimer(45);
-      if (s1Idx === 0) {
-        speak('Ho ho ho! Round 1 warm-up! Zero points on the line—test your phones!');
-      } else if (s1Idx === 1) {
-        speak('Practice is over! Round 1, Question 1—now the real points begin!');
-      }
-    }
-    function revealS1() {
-      stopTimer();
-      sendAction('REVEAL_STAGE_1');
-      playRevealDing();
-    }
-
-    function stepS2(delta) {
-      if (!cachedQuestions) return;
-      const list = (cachedQuestions[currentDeck] || cachedQuestions['day1']).stage2;
-      s2Idx = Math.max(0, Math.min(list.length - 1, s2Idx + delta));
-      document.getElementById('s2-indicator').innerText = formatStepperLabel(s2Idx, 20);
-      if (delta > 0) {
-        clearAllShine();
-        steppedReadyBtn = 'btn-s2-start';
-        document.getElementById('btn-s2-start').classList.add('btn-next-shine');
-      }
-    }
-    function startS2() {
-      sendAction('SET_STAGE_2_QUESTION', { index: s2Idx });
-      startTimer(45);
-      if (s2Idx === 0) {
-        speak('Ho ho ho! Round 2: The Hivemind warm-up! Zero points—guess what the room is thinking!');
-      } else if (s2Idx === 1) {
-        speak('Hivemind Question 1! Real points are live!');
-      }
-    }
-    function revealS2() {
-      stopTimer();
-      sendAction('CALCULATE_STAGE_2');
-      playRevealDing();
-    }
-
-    function stepS3(delta) {
-      if (!cachedQuestions) return;
-      const list = (cachedQuestions[currentDeck] || cachedQuestions['day1']).stage3;
-      s3Idx = Math.max(0, Math.min(list.length - 1, s3Idx + delta));
-      document.getElementById('s3-indicator').innerText = formatStepperLabel(s3Idx, 3);
-      if (delta > 0) {
-        clearAllShine();
-        steppedReadyBtn = 'btn-s3-start';
-        document.getElementById('btn-s3-start').classList.add('btn-next-shine');
-      }
-    }
-    function startS3() {
-      sendAction('SET_STAGE_3_QUESTION', { index: s3Idx });
-      startTimer(45);
-      if (s3Idx === 0) {
-        speak('Ho ho ho! Welcome our top 5 finalists! Practice vote first—zero points!');
-      } else if (s3Idx === 1) {
-        speak('Final Showdown, Question 1! Finalists, type your 1-line answer now!');
-      }
-    }
-    function openS3Vote() {
-      sendAction('OPEN_STAGE_3_VOTE');
-      startTimer(30);
-      playRevealDing();
-    }
-
-    function triggerWinner() {
-      stopTimer();
-      sendAction('SHOW_PODIUM');
-      playRevealDing();
-      if (typeof confetti === 'function') {
-        confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
-      }
-      announceTop3(true);
-    }
-
-    // --- STATE SYNC ---
-    socket.on('state_sync', (state) => {
-      currentPlayers = state.players;
-      currentDeck = state.deck;
-      document.getElementById('deck-selector').value = state.deck;
-      document.getElementById('lobby-deck-badge').innerText =
-        state.deck === 'day1' ? 'Day 1: Revenue & BI' : 'Day 2: Full Funnel Marketing';
-
-      s1Idx = state.stage1Index;
-      s2Idx = state.stage2Index;
-      s3Idx = state.stage3Index;
-      document.getElementById('s1-indicator').innerText = formatStepperLabel(s1Idx, 5);
-      document.getElementById('s2-indicator').innerText = formatStepperLabel(s2Idx, 20);
-      document.getElementById('s3-indicator').innerText = formatStepperLabel(s3Idx, 3);
-
-      updateControlLockState(state.phase);
-
-      const list = Object.values(state.players).sort((a, b) => b.score - a.score);
-      document.getElementById('player-count').innerText = `${list.length} Player${list.length === 1 ? '' : 's'}`;
-
-      const isVotingPhase = ['STAGE_1', 'STAGE_2', 'STAGE_3_ANSWER', 'STAGE_3_VOTE'].includes(state.phase);
-      const telemetryEl = document.getElementById('stage-telemetry');
-      if (isVotingPhase) {
-        telemetryEl.classList.remove('hidden');
-        if (state.phase === 'STAGE_3_ANSWER') {
-          const totalF = state.finalists.length || 1;
-          const lockedF = state.finalists.filter(f => f.locked).length;
-          const pct = Math.round((lockedF / totalF) * 100);
-          document.getElementById('telemetry-label').innerText = 'Finalists Ready:';
-          document.getElementById('submission-counter').innerText = `${lockedF} / ${totalF} (${pct}%)`;
-          document.getElementById('submission-bar').style.width = `${pct}%`;
-        } else {
-          const lockedCount = list.filter(p => p.locked).length;
-          const pct = list.length > 0 ? Math.round((lockedCount / list.length) * 100) : 0;
-          document.getElementById('telemetry-label').innerText = 'Answers Locked In:';
-          document.getElementById('submission-counter').innerText = `${lockedCount} / ${list.length} (${pct}%)`;
-          document.getElementById('submission-bar').style.width = `${pct}%`;
-        }
-      } else {
-        telemetryEl.classList.add('hidden');
-      }
-
-      const lb = document.getElementById('leaderboard');
-      lb.innerHTML = '';
-      list.forEach((p, idx) => {
-        const row = document.createElement('div');
-        row.className = 'group flex justify-between items-center p-2 rounded-xl bg-slate-800/90 border border-slate-700/80 text-xs font-semibold hover:border-slate-600 transition';
-        const lockBadge = isVotingPhase
-          ? (p.locked ? '<span class="text-emerald-400 mr-1.5" title="Locked in">✓</span>' : '<span class="text-slate-600 mr-1.5">•</span>')
-          : '';
-        const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `<span class="text-slate-500">#${idx + 1}</span>`;
-
-        row.innerHTML = `
-          <div class="flex items-center truncate pr-2">
-            <span class="w-6 inline-block text-center mr-1">${medal}</span>
-            ${lockBadge}
-            <span class="truncate text-slate-100">${p.name}</span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-amber-400 font-bold">${p.score} pts</span>
-            <button onclick="kickPlayer('${p.id}', '${p.name.replace(/'/g, "\\'")}')" class="opacity-30 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-red-950 hover:bg-red-700 text-red-300 hover:text-white transition" title="Remove player">✕</button>
-          </div>
-        `;
-        lb.appendChild(row);
-      });
-
-      ['view-lobby', 'view-stage1', 'view-stage2', 'view-stage3', 'view-podium'].forEach(v => document.getElementById(v).classList.add('hidden'));
-
-      if (state.phase === 'LOBBY') {
-        stopTimer();
-        document.getElementById('view-lobby').classList.remove('hidden');
-      }
-      else if (state.phase === 'STAGE_1' || state.phase === 'STAGE_1_REVEAL') {
-        document.getElementById('view-stage1').classList.remove('hidden');
-        if (cachedQuestions) {
-          const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
-          const q = deck.stage1[state.stage1Index];
-          document.getElementById('s1-trial-badge').classList.toggle('hidden', !q.isTrial);
-          document.getElementById('s1-active-prompt').innerText = q.prompt;
-          const listEl = document.getElementById('stage1-reveal-list');
-          listEl.innerHTML = '';
-
-          if (state.phase === 'STAGE_1') {
-            q.items.forEach(item => {
-              const d = document.createElement('div');
-              d.className = 'p-3.5 bg-slate-800/80 rounded-xl font-semibold border border-slate-700 text-slate-200 text-sm flex items-center gap-3';
-              d.innerHTML = `<span class="text-blue-400 font-bold">◻</span> <span>${item.label}</span>`;
-              listEl.appendChild(d);
-            });
-          } else {
-            q.revealStats.forEach((s, i) => {
-              const d = document.createElement('div');
-              d.style.animationDelay = `${i * 80}ms`;
-              d.className = 'animate-pop p-3.5 bg-gradient-to-r from-blue-950 to-slate-800 rounded-xl font-bold border border-blue-500/40 text-amber-300 text-sm shadow';
-              d.innerText = s;
-              listEl.appendChild(d);
-            });
-          }
-        }
-      }
-      else if (state.phase === 'STAGE_2' || state.phase === 'STAGE_2_REVEAL') {
-        document.getElementById('view-stage2').classList.remove('hidden');
-        if (cachedQuestions) {
-          const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
-          const q = deck.stage2[state.stage2Index];
-          document.getElementById('s2-trial-badge').classList.toggle('hidden', !q.isTrial);
-          document.getElementById('s2-active-prompt').innerText = q.prompt;
-          const listEl = document.getElementById('stage2-reveal-list');
-          listEl.innerHTML = '';
-          if (state.phase === 'STAGE_2_REVEAL') {
-            if (!state.clusters || state.clusters.length === 0) {
-              listEl.innerHTML = '<div class="p-4 bg-slate-800 rounded-xl text-slate-400 text-sm text-center">No answers submitted this round.</div>';
-            } else {
-              state.clusters.forEach((c, idx) => {
-                const ptsText = q.isTrial ? 'Practice' : `+${c.count * 10} pts`;
-                const d = document.createElement('div');
-                d.style.animationDelay = `${idx * 90}ms`;
-                d.className = 'animate-pop p-3.5 bg-gradient-to-r from-emerald-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-emerald-500/40 text-emerald-300 text-sm shadow';
-                d.innerHTML = `<span><span class="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded mr-2">#${idx + 1}</span>${c.display}</span><span class="text-white bg-slate-900/80 px-2.5 py-1 rounded-lg text-xs">${c.count} Match${c.count === 1 ? '' : 'es'} (${ptsText})</span>`;
-                listEl.appendChild(d);
-              });
-            }
-          }
-        }
-      }
-      else if (state.phase === 'STAGE_3_ANSWER' || state.phase === 'STAGE_3_VOTE') {
-        document.getElementById('view-stage3').classList.remove('hidden');
-        if (cachedQuestions) {
-          const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
-          const q = deck.stage3[state.stage3Index];
-          document.getElementById('s3-trial-badge').classList.toggle('hidden', !q.isTrial);
-          document.getElementById('s3-active-prompt').innerText = q.prompt;
-          document.getElementById('s3-sub-status').innerText =
-            state.phase === 'STAGE_3_ANSWER'
-              ? 'Top 5 Finalists are typing their 1-line answers on their phones...'
-              : 'Audience voting is LIVE on all phones!';
-
-          const box = document.getElementById('stage3-votes-list');
-          box.innerHTML = '';
-          state.finalists.forEach((f, idx) => {
-            const d = document.createElement('div');
-            d.className = 'p-3.5 bg-gradient-to-r from-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-purple-500/40 text-purple-200 text-sm gap-3';
-            if (state.phase === 'STAGE_3_ANSWER') {
-              const statusBadge = f.locked
-                ? '<span class="text-emerald-400 bg-emerald-950/80 border border-emerald-600/40 px-2.5 py-1 rounded-lg text-xs">✓ Ready</span>'
-                : '<span class="text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg text-xs animate-pulse">Typing...</span>';
-              d.innerHTML = `<span>#${idx + 1} ${f.name}</span>${statusBadge}`;
-            } else {
-              const ansHtml = f.answer
-                ? `<div class="text-white font-semibold text-base mt-1">"${f.answer}"</div>`
-                : '';
-              d.innerHTML = `
-                <div class="text-left">
-                  <div class="text-xs text-purple-300 uppercase tracking-wider">#${idx + 1} ${f.name}</div>
-                  ${ansHtml}
-                </div>
-                <span class="text-amber-400 bg-slate-900 px-3 py-1.5 rounded-lg shrink-0 font-mono">${f.votes || 0} Votes</span>
-              `;
-            }
-            box.appendChild(d);
-          });
-        }
-      }
-      else if (state.phase === 'PODIUM') {
-        document.getElementById('view-podium').classList.remove('hidden');
-        document.getElementById('podium-1-name').innerText = list[0] ? list[0].name : '—';
-        document.getElementById('podium-1-score').innerText = list[0] ? `${list[0].score} pts` : '0 pts';
-        document.getElementById('podium-2-name').innerText = list[1] ? list[1].name : '—';
-        document.getElementById('podium-2-score').innerText = list[1] ? `${list[1].score} pts` : '0 pts';
-        document.getElementById('podium-3-name').innerText = list[2] ? list[2].name : '—';
-        document.getElementById('podium-3-score').innerText = list[2] ? `${list[2].score} pts` : '0 pts';
-      }
-    });
-
-    function exportCSV() {
-      const rows = [["Rank", "Name", "Final Score"]];
-      Object.values(currentPlayers).sort((a, b) => b.score - a.score).forEach((p, idx) => {
-        rows.push([idx + 1, `"${p.name}"`, p.score]);
-      });
-      const blob = new Blob([rows.map(e => e.join(",")).join("\n")], { type: 'text/csv' });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `Accor_Feud_${currentDeck}_${new Date().toISOString().slice(0, 10)}.csv`;
-      link.click();
-    }
-  </script>
+<body class="bg-slate-950 text-white font-sans select-none overflow-x-hidden">
+<!-- Strike Overlay -->
+<div id="strike-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-red-950/30">
+<div class="text-[160px] font-black text-red-500 border-[12px] border-red-500 rounded-3xl px-12 py-2 bg-slate-950/90 shadow-[0_0_80px_rgba(239,68,68,0.8)] animate-bounce">
+✕
+</div>
+</div>
+<!-- Top Control Bar -->
+<header class="p-3 bg-slate-900/95 border-b border-slate-800 flex justify-between items-center flex-wrap gap-2 shadow-lg">
+<div class="flex items-center gap-2">
+<span class="text-2xl">🏨🎄</span>
+<select id="deck-selector" onchange="switchDeck(this.value)" class="lockable-ctrl bg-slate-800 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold text-amber-300 focus:outline-none transition">
+<option value="day1">Day 1: Revenue & BI</option>
+<option value="day2">Day 2: Full Funnel Marketing</option>
+</select>
+<button id="btn-lobby" onclick="sendAction('START_LOBBY')" class="lockable-ctrl px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700 transition">Lobby / Reset</button>
+</div>
+<!-- Stage Steppers -->
+<div class="flex items-center gap-2 flex-wrap">
+<!-- Round 1 (Trial + 5 Scored) -->
+<div class="flex items-center bg-blue-950/80 border border-blue-800 rounded-lg px-2 py-1">
+<span class="text-xs font-bold text-blue-300 mr-1.5">R1 Rank:</span>
+<button id="btn-s1-prev" onclick="stepS1(-1)" class="lockable-ctrl px-1 text-xs font-bold text-blue-200 hover:text-white transition">◀</button>
+<span id="s1-indicator" class="text-xs font-mono font-bold text-amber-300 px-1 min-w-[54px] text-center">TRIAL</span>
+<button id="btn-s1-next" onclick="stepS1(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-blue-200 hover:text-white transition">▶</button>
+<button id="btn-s1-start" onclick="startS1()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-blue-600 hover:bg-blue-500 rounded text-xs font-bold transition">Start</button>
+<button id="btn-s1-reveal" onclick="revealS1()" class="lockable-ctrl ml-1.5 px-2.5 py-0.5 bg-blue-700 hover:bg-blue-600 rounded text-xs font-black transition">Reveal</button>
+</div>
+<!-- Round 2 (Trial + 20 Scored) -->
+<div class="flex items-center bg-emerald-950/80 border border-emerald-800 rounded-lg px-2 py-1">
+<span class="text-xs font-bold text-emerald-300 mr-1.5">R2 Vote:</span>
+<button id="btn-s2-prev" onclick="stepS2(-1)" class="lockable-ctrl px-1 text-xs font-bold text-emerald-200 hover:text-white transition">◀</button>
+<span id="s2-indicator" class="text-xs font-mono font-bold text-amber-300 px-1 min-w-[60px] text-center">TRIAL</span>
+<button id="btn-s2-next" onclick="stepS2(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-emerald-200 hover:text-white transition">▶</button>
+<button id="btn-s2-start" onclick="startS2()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-bold transition">Start</button>
+<button id="btn-s2-reveal" onclick="revealS2()" class="lockable-ctrl ml-1.5 px-2.5 py-0.5 bg-emerald-700 hover:bg-emerald-600 rounded text-xs font-black transition">Reveal</button>
+</div>
+<!-- Round 3 (Trial + 3 Scored) -->
+<div class="flex items-center bg-purple-950/80 border border-purple-800 rounded-lg px-2 py-1">
+<span class="text-xs font-bold text-purple-300 mr-1.5">Finale:</span>
+<button id="btn-s3-prev" onclick="stepS3(-1)" class="lockable-ctrl px-1 text-xs font-bold text-purple-200 hover:text-white transition">◀</button>
+<span id="s3-indicator" class="text-xs font-mono font-bold text-amber-300 px-1 min-w-[54px] text-center">TRIAL</span>
+<button id="btn-s3-next" onclick="stepS3(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-purple-200 hover:text-white transition">▶</button>
+<button id="btn-s3-start" onclick="startS3()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-purple-600 hover:bg-purple-500 rounded text-xs font-bold transition">Start</button>
+<button id="btn-s3-vote" onclick="openS3Vote()" class="lockable-ctrl ml-1.5 px-2 py-0.5 bg-purple-800 hover:bg-purple-700 rounded text-xs font-black transition">Open Voting</button>
+</div>
+</div>
+<!-- Spectacle & Audio Controls -->
+<div class="flex items-center gap-1.5 flex-wrap">
+<button id="btn-voice-toggle" onclick="toggleVoice()" class="px-2.5 py-1.5 bg-emerald-900/60 border border-emerald-700 text-emerald-300 rounded-lg text-xs font-bold">
+🔊 Voice: ON
+</button>
+<button onclick="announceTop3(false)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-bold text-amber-300" title="Announce 3rd, 2nd, 1st on demand">
+🎅 Announce Top 3
+</button>
+<button onclick="triggerStrike()" class="px-2.5 py-1.5 bg-red-900/70 hover:bg-red-800 border border-red-700 rounded-lg text-xs font-bold text-red-200" title="Family Feud Strike Buzzer">
+❌ Strike
+</button>
+<button id="btn-podium" onclick="triggerWinner()" class="lockable-ctrl px-3 py-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 rounded-lg text-xs font-black shadow transition">
+🏆 Podium
+</button>
+<button id="btn-csv" onclick="exportCSV()" class="lockable-ctrl px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700 text-slate-300 transition">
+CSV
+</button>
+</div>
+</header>
+<!-- Main Stage + Right Sidebar -->
+<main class="host-layout">
+<!-- Main Presentation Stage -->
+<section class="stage-panel bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+<!-- Top Live Telemetry Bar -->
+<div id="stage-telemetry" class="hidden w-full space-y-2 mb-3">
+<div class="flex justify-between items-center text-xs font-bold">
+<div class="flex items-center gap-2">
+<span id="telemetry-label" class="text-slate-400 uppercase tracking-wider">Answers Locked In:</span>
+<span id="submission-counter" class="text-emerald-400 font-mono text-sm">0 / 0</span>
+</div>
+<div class="flex items-center gap-2">
+<span id="timer-display" class="font-mono text-base font-black text-amber-400">45s</span>
+<button onclick="addTime(15)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-[11px] text-slate-300">+15s</button>
+</div>
+</div>
+<div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+<div id="submission-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+</div>
+</div>
+<!-- Center Content Container -->
+<div class="stage-center">
+<!-- Lobby / QR -->
+<div id="view-lobby" class="w-full max-w-2xl mx-auto space-y-4 animate-pop text-center">
+<div class="inline-block px-4 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-widest" id="lobby-deck-badge">
+Day 1: Revenue & BI
+</div>
+<h2 class="text-3xl md:text-4xl font-black text-white tracking-tight text-center">SCAN TO JOIN THE FEUD</h2>
+<div id="qrcode" class="p-4 bg-white rounded-2xl inline-block shadow-[0_0_50px_rgba(251,191,36,0.2)]"></div>
+<p class="text-slate-400 text-sm font-semibold text-center">
+Or visit <a href="https://www.chaitanyasoni.com/christmaswithchati" target="_blank" class="text-amber-300 font-mono text-base md:text-lg underline hover:text-amber-200">www.chaitanyasoni.com/christmaswithchati</a>
+</p>
+</div>
+<!-- Stage 1 View -->
+<div id="view-stage1" class="hidden w-full max-w-3xl mx-auto space-y-4 text-center">
+<div class="flex justify-center items-center gap-2 flex-wrap">
+<span class="text-xs uppercase font-bold tracking-widest text-blue-400 bg-blue-950/80 border border-blue-800/60 px-3 py-1 rounded-full">Round 1: Rapid Ranking</span>
+<span id="s1-trial-badge" class="hidden text-xs uppercase font-black tracking-widest text-sky-300 bg-sky-900/80 border border-sky-500/60 px-3 py-1 rounded-full">🎯 Practice Round (0 Pts)</span>
+</div>
+<h2 id="s1-active-prompt" class="text-2xl md:text-3xl font-black text-white leading-snug text-center mx-auto"></h2>
+<div id="stage1-reveal-list" class="w-full max-w-2xl mx-auto space-y-2.5 mt-4 text-left"></div>
+</div>
+<!-- Stage 2 View -->
+<div id="view-stage2" class="hidden w-full max-w-3xl mx-auto space-y-4 text-center">
+<div class="flex justify-center items-center gap-2 flex-wrap">
+<span class="text-xs uppercase font-bold tracking-widest text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-3 py-1 rounded-full">Round 2: Public Voting (Hivemind)</span>
+<span id="s2-trial-badge" class="hidden text-xs uppercase font-black tracking-widest text-sky-300 bg-sky-900/80 border border-sky-500/60 px-3 py-1 rounded-full">🎯 Practice Round (0 Pts)</span>
+</div>
+<h2 id="s2-active-prompt" class="text-2xl md:text-3xl font-black text-white leading-snug text-center mx-auto"></h2>
+<div id="stage2-reveal-list" class="w-full max-w-2xl mx-auto space-y-2.5 mt-4 text-left"></div>
+</div>
+<!-- Stage 3 View -->
+<div id="view-stage3" class="hidden w-full max-w-3xl mx-auto space-y-4 text-center">
+<div class="flex justify-center items-center gap-2 flex-wrap">
+<span class="text-xs uppercase font-bold tracking-widest text-purple-400 bg-purple-950/80 border border-purple-800/60 px-3 py-1 rounded-full">Round 3: Final Showdown</span>
+<span id="s3-trial-badge" class="hidden text-xs uppercase font-black tracking-widest text-sky-300 bg-sky-900/80 border border-sky-500/60 px-3 py-1 rounded-full">🎯 Practice Round (0 Pts)</span>
+</div>
+<h2 id="s3-active-prompt" class="text-2xl md:text-3xl font-black text-white leading-snug text-center mx-auto"></h2>
+<p id="s3-sub-status" class="text-xs font-bold text-purple-300 uppercase tracking-wider text-center"></p>
+<div id="stage3-votes-list" class="w-full max-w-2xl mx-auto space-y-2.5 mt-4 text-left"></div>
+</div>
+<!-- Podium View (3 -> 2 -> 1 Sequential Reveal) -->
+<div id="view-podium" class="hidden w-full max-w-2xl mx-auto space-y-5 text-center">
+<div>
+<div class="text-5xl mb-1">🎄🏆🎄</div>
+<h2 class="text-3xl md:text-4xl font-black text-amber-400 tracking-wide text-center">HOLIDAY CHAMPIONS</h2>
+</div>
+<div class="podium-grid">
+<!-- 2nd Place (Left Step — Reveals Second) -->
+<div id="podium-step-2" class="podium-step-hidden bg-slate-800/95 border border-slate-500 rounded-t-2xl p-3 h-40 flex flex-col justify-between items-center text-center shadow-lg">
+<div class="text-xs font-black uppercase tracking-widest text-slate-300">2nd Place</div>
+<div class="text-3xl">🥈</div>
+<div id="podium-2-name" class="font-extrabold text-white w-full truncate text-base px-1">—</div>
+<div id="podium-2-score" class="text-xs font-mono font-bold text-amber-300">0 pts</div>
+</div>
+<!-- 1st Place (Center Step — Reveals Last) -->
+<div id="podium-step-1" class="podium-step-hidden bg-gradient-to-b from-amber-500/35 to-amber-900/40 border-2 border-amber-400 rounded-t-2xl p-3 h-52 flex flex-col justify-between items-center text-center shadow-[0_0_40px_rgba(251,191,36,0.35)]">
+<div class="text-xs font-black uppercase tracking-widest text-amber-300">1st Place</div>
+<div class="text-4xl animate-bounce">👑</div>
+<div id="podium-1-name" class="font-black text-amber-300 w-full truncate text-xl px-1">—</div>
+<div id="podium-1-score" class="text-sm font-mono font-black text-white">0 pts</div>
+</div>
+<!-- 3rd Place (Right Step — Reveals First) -->
+<div id="podium-step-3" class="podium-step-hidden bg-slate-800/95 border border-amber-700/80 rounded-t-2xl p-3 h-32 flex flex-col justify-between items-center text-center shadow-lg">
+<div class="text-xs font-black uppercase tracking-widest text-amber-400/90">3rd Place</div>
+<div class="text-2xl">🥉</div>
+<div id="podium-3-name" class="font-extrabold text-amber-100 w-full truncate text-base px-1">—</div>
+<div id="podium-3-score" class="text-xs font-mono font-bold text-slate-300">0 pts</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Live Leaderboard Right Sidebar -->
+<aside class="sidebar-panel bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-xl">
+<div class="flex justify-between items-center mb-3 pb-2.5 border-b border-slate-800 shrink-0">
+<span class="font-bold text-xs text-slate-300 uppercase tracking-widest">Live Leaderboard</span>
+<span id="player-count" class="bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-xs font-bold">
+0 Players
+</span>
+</div>
+<div id="leaderboard" class="flex-1 overflow-y-auto space-y-1.5 text-sm pr-1"></div>
+</aside>
+</main>
+<script>
+const socket = io();
+let currentPlayers = {};
+let cachedQuestions = null;
+let currentDeck = 'day1';
+let s1Idx = 0;
+let s2Idx = 0;
+let s3Idx = 0;
+let voiceEnabled = true;
+let timerInterval = null;
+let timeLeft = 45;
+let steppedReadyBtn = null;
+let podiumSequenceActive = false;
+let podiumTimers = [];
+fetch('/api/questions').then(r => r.json()).then(q => cachedQuestions = q);
+new QRCode(document.getElementById("qrcode"), {
+text: "https://www.chaitanyasoni.com/christmaswithchati",
+width: 210,
+height: 210
+});
+function formatStepperLabel(idx, scoredTotal) {
+return idx === 0 ? 'TRIAL' : `Q ${idx}/${scoredTotal}`;
+}
+// --- VOICE ANNOUNCER ENGINE ---
+function speak(text, isCountdown = false) {
+if (!voiceEnabled || !('speechSynthesis' in window)) return;
+window.speechSynthesis.cancel();
+const utter = new SpeechSynthesisUtterance(String(text));
+const voices = window.speechSynthesis.getVoices();
+const preferred = voices.find(v =>
+v.name.includes('Google UK English Male') ||
+v.name.includes('Daniel') ||
+v.name.includes('Arthur') ||
+(v.lang.startsWith('en') && v.name.toLowerCase().includes('male'))
+);
+if (preferred) utter.voice = preferred;
+utter.pitch = isCountdown ? 0.85 : 0.8;
+utter.rate = isCountdown ? 1.18 : 0.96;
+window.speechSynthesis.speak(utter);
+}
+if ('speechSynthesis' in window) {
+window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+function toggleVoice() {
+voiceEnabled = !voiceEnabled;
+const btn = document.getElementById('btn-voice-toggle');
+if (voiceEnabled) {
+btn.innerText = '🔊 Voice: ON';
+btn.className = 'px-2.5 py-1.5 bg-emerald-900/60 border border-emerald-700 text-emerald-300 rounded-lg text-xs font-bold';
+speak('Ho ho ho! Voice announcer activated.');
+} else {
+window.speechSynthesis.cancel();
+btn.innerText = '🔇 Voice: OFF';
+btn.className = 'px-2.5 py-1.5 bg-slate-800 border border-slate-700 text-slate-400 rounded-lg text-xs font-bold';
+}
+}
+// Always announces 3rd -> 2nd -> 1st
+function announceTop3(isFinalPodium = false) {
+const sorted = Object.values(currentPlayers).sort((a, b) => b.score - a.score);
+if (sorted.length === 0) {
+speak('Ho ho ho! Waiting for players to scan the code and join the lobby!');
+return;
+}
+const intro = isFinalPodium
+? 'Ho ho ho! Merry Christmas! Here are your Accor Holiday Feud winners!'
+: 'Ho ho ho! Here is your current top 3!';
+if (sorted.length === 1) {
+speak(`${intro} In first place, ${sorted[0].name} with ${sorted[0].score} points! Ho ho ho!`);
+} else if (sorted.length === 2) {
+speak(`${intro} Starting in second place, ${sorted[1].name} with ${sorted[1].score} points. And in first place, ${sorted[0].name} with ${sorted[0].score} points! Ho ho ho!`);
+} else {
+const crownLabel = isFinalPodium ? 'And your grand champion, in first place' : 'And leading the pack in first place';
+speak(`${intro} Starting in third place, ${sorted[2].name} with ${sorted[2].score} points. Next, in second place, ${sorted[1].name} with ${sorted[1].score} points. ${crownLabel}, ${sorted[0].name} with ${sorted[0].score} points! Ho ho ho!`);
+}
+}
+// --- UI LOCKING & GUIDED NEXT-STEP HIGHLIGHT ---
+function clearAllShine() {
+document.querySelectorAll('.btn-next-shine').forEach(el => el.classList.remove('btn-next-shine'));
+}
+function updateControlLockState(phase) {
+const allLockable = document.querySelectorAll('.lockable-ctrl');
+const r1Reveal = document.getElementById('btn-s1-reveal');
+const r2Reveal = document.getElementById('btn-s2-reveal');
+const r3Vote = document.getElementById('btn-s3-vote');
+clearAllShine();
+if (phase === 'STAGE_1') {
+steppedReadyBtn = null;
+allLockable.forEach(el => {
+el.disabled = true;
+el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+});
+r1Reveal.disabled = false;
+r1Reveal.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+r1Reveal.classList.add('btn-next-shine');
+}
+else if (phase === 'STAGE_2') {
+steppedReadyBtn = null;
+allLockable.forEach(el => {
+el.disabled = true;
+el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+});
+r2Reveal.disabled = false;
+r2Reveal.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+r2Reveal.classList.add('btn-next-shine');
+}
+else if (phase === 'STAGE_3_ANSWER') {
+steppedReadyBtn = null;
+allLockable.forEach(el => {
+el.disabled = true;
+el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+});
+r3Vote.disabled = false;
+r3Vote.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+r3Vote.classList.add('btn-next-shine');
+}
+else {
+allLockable.forEach(el => {
+el.disabled = false;
+el.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+});
+if (steppedReadyBtn) {
+const target = document.getElementById(steppedReadyBtn);
+if (target) target.classList.add('btn-next-shine');
+return;
+}
+if (phase === 'STAGE_1_REVEAL') {
+if (s1Idx < 5) {
+document.getElementById('btn-s1-next').classList.add('btn-next-shine');
+} else {
+document.getElementById('btn-s2-start').classList.add('btn-next-shine');
+}
+}
+else if (phase === 'STAGE_2_REVEAL') {
+if (s2Idx < 20) {
+document.getElementById('btn-s2-next').classList.add('btn-next-shine');
+} else {
+document.getElementById('btn-s3-start').classList.add('btn-next-shine');
+}
+}
+else if (phase === 'STAGE_3_VOTE') {
+if (s3Idx < 3) {
+document.getElementById('btn-s3-next').classList.add('btn-next-shine');
+} else {
+document.getElementById('btn-podium').classList.add('btn-next-shine');
+}
+}
+}
+}
+// --- SOUND EFFECTS ENGINE ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playChime() {
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'triangle';
+osc.connect(gain); gain.connect(audioCtx.destination);
+osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.12);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+}
+function playRevealDing() {
+[523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'sine';
+osc.connect(gain); gain.connect(audioCtx.destination);
+osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.08);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.45);
+osc.start(audioCtx.currentTime + i * 0.08);
+osc.stop(audioCtx.currentTime + i * 0.08 + 0.45);
+});
+}
+function triggerStrike() {
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'sawtooth';
+osc.connect(gain); gain.connect(audioCtx.destination);
+osc.frequency.setValueAtTime(110, audioCtx.currentTime);
+osc.frequency.linearRampToValueAtTime(75, audioCtx.currentTime + 0.45);
+gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+const overlay = document.getElementById('strike-overlay');
+overlay.classList.remove('hidden');
+setTimeout(() => overlay.classList.add('hidden'), 1100);
+}
+// --- COUNTDOWN TIMER WITH 10-SECOND VOICE ---
+function startTimer(seconds = 45) {
+clearInterval(timerInterval);
+timeLeft = seconds;
+updateTimerUI();
+timerInterval = setInterval(() => {
+timeLeft--;
+updateTimerUI();
+if (timeLeft <= 10 && timeLeft >= 1) {
+speak(timeLeft, true);
+}
+if (timeLeft <= 0) {
+clearInterval(timerInterval);
+playChime();
+}
+}, 1000);
+}
+function addTime(extra) {
+timeLeft += extra;
+updateTimerUI();
+}
+function stopTimer() {
+clearInterval(timerInterval);
+}
+function updateTimerUI() {
+const el = document.getElementById('timer-display');
+el.innerText = `${timeLeft}s`;
+el.className = timeLeft <= 10
+? 'font-mono text-base font-black text-red-400 animate-pulse'
+: 'font-mono text-base font-black text-amber-400';
+}
+// --- HOST ACTIONS ---
+function sendAction(action, payload = {}) {
+steppedReadyBtn = null;
+if (action !== 'SHOW_PODIUM') {
+podiumSequenceActive = false;
+podiumTimers.forEach(t => clearTimeout(t));
+podiumTimers = [];
+}
+socket.emit('host_action', { action, payload });
+playChime();
+}
+function switchDeck(deck) {
+currentDeck = deck;
+document.getElementById('lobby-deck-badge').innerText =
+deck === 'day1' ? 'Day 1: Revenue & BI' : 'Day 2: Full Funnel Marketing';
+sendAction('SET_DECK', { deck });
+}
+function kickPlayer(playerId, name) {
+if (confirm(`Remove "${name}" from the game?`)) {
+sendAction('KICK_PLAYER', { playerId });
+}
+}
+function stepS1(delta) {
+if (!cachedQuestions) return;
+const list = (cachedQuestions[currentDeck] || cachedQuestions['day1']).stage1;
+s1Idx = Math.max(0, Math.min(list.length - 1, s1Idx + delta));
+document.getElementById('s1-indicator').innerText = formatStepperLabel(s1Idx, 5);
+if (delta > 0) {
+clearAllShine();
+steppedReadyBtn = 'btn-s1-start';
+document.getElementById('btn-s1-start').classList.add('btn-next-shine');
+}
+}
+function startS1() {
+sendAction('SET_STAGE_1_QUESTION', { index: s1Idx });
+startTimer(45);
+if (s1Idx === 0) {
+speak('Ho ho ho! Round 1 warm-up! Zero points on the line—test your phones!');
+} else if (s1Idx === 1) {
+speak('Practice is over! Round 1, Question 1—now the real points begin!');
+}
+}
+function revealS1() {
+stopTimer();
+sendAction('REVEAL_STAGE_1');
+playRevealDing();
+}
+function stepS2(delta) {
+if (!cachedQuestions) return;
+const list = (cachedQuestions[currentDeck] || cachedQuestions['day1']).stage2;
+s2Idx = Math.max(0, Math.min(list.length - 1, s2Idx + delta));
+document.getElementById('s2-indicator').innerText = formatStepperLabel(s2Idx, 20);
+if (delta > 0) {
+clearAllShine();
+steppedReadyBtn = 'btn-s2-start';
+document.getElementById('btn-s2-start').classList.add('btn-next-shine');
+}
+}
+function startS2() {
+sendAction('SET_STAGE_2_QUESTION', { index: s2Idx });
+startTimer(45);
+if (s2Idx === 0) {
+speak('Ho ho ho! Round 2: The Hivemind warm-up! Zero points—guess what the room is thinking!');
+} else if (s2Idx === 1) {
+speak('Hivemind Question 1! Real points are live!');
+}
+}
+function revealS2() {
+stopTimer();
+sendAction('CALCULATE_STAGE_2');
+playRevealDing();
+}
+function stepS3(delta) {
+if (!cachedQuestions) return;
+const list = (cachedQuestions[currentDeck] || cachedQuestions['day1']).stage3;
+s3Idx = Math.max(0, Math.min(list.length - 1, s3Idx + delta));
+document.getElementById('s3-indicator').innerText = formatStepperLabel(s3Idx, 3);
+if (delta > 0) {
+clearAllShine();
+steppedReadyBtn = 'btn-s3-start';
+document.getElementById('btn-s3-start').classList.add('btn-next-shine');
+}
+}
+function startS3() {
+sendAction('SET_STAGE_3_QUESTION', { index: s3Idx });
+startTimer(45);
+if (s3Idx === 0) {
+speak('Ho ho ho! Welcome our top 5 finalists! Practice vote first—zero points!');
+} else if (s3Idx === 1) {
+speak('Final Showdown, Question 1! Finalists, type your 1-line answer now!');
+}
+}
+function openS3Vote() {
+sendAction('OPEN_STAGE_3_VOTE');
+startTimer(30);
+playRevealDing();
+}
+// Sequential 3 -> 2 -> 1 Podium & Voice Reveal
+function runPodiumRevealSequence() {
+podiumTimers.forEach(t => clearTimeout(t));
+podiumTimers = [];
+const step3 = document.getElementById('podium-step-3');
+const step2 = document.getElementById('podium-step-2');
+const step1 = document.getElementById('podium-step-1');
+[step3, step2, step1].forEach(el => {
+el.classList.remove('podium-step-visible');
+el.classList.add('podium-step-hidden');
+});
+// Reveal 3rd Place first
+podiumTimers.push(setTimeout(() => {
+step3.classList.remove('podium-step-hidden');
+step3.classList.add('podium-step-visible');
+playChime();
+}, 450));
+// Reveal 2nd Place second
+podiumTimers.push(setTimeout(() => {
+step2.classList.remove('podium-step-hidden');
+step2.classList.add('podium-step-visible');
+playChime();
+}, 3400));
+// Reveal 1st Place (Champion) last with fanfare & confetti
+podiumTimers.push(setTimeout(() => {
+step1.classList.remove('podium-step-hidden');
+step1.classList.add('podium-step-visible');
+playRevealDing();
+if (typeof confetti === 'function') {
+confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 } });
+}
+}, 6500));
+}
+function triggerWinner() {
+stopTimer();
+podiumSequenceActive = true;
+sendAction('SHOW_PODIUM');
+runPodiumRevealSequence();
+announceTop3(true);
+}
+// --- STATE SYNC ---
+socket.on('state_sync', (state) => {
+currentPlayers = state.players;
+currentDeck = state.deck;
+document.getElementById('deck-selector').value = state.deck;
+document.getElementById('lobby-deck-badge').innerText =
+state.deck === 'day1' ? 'Day 1: Revenue & BI' : 'Day 2: Full Funnel Marketing';
+s1Idx = state.stage1Index;
+s2Idx = state.stage2Index;
+s3Idx = state.stage3Index;
+document.getElementById('s1-indicator').innerText = formatStepperLabel(s1Idx, 5);
+document.getElementById('s2-indicator').innerText = formatStepperLabel(s2Idx, 20);
+document.getElementById('s3-indicator').innerText = formatStepperLabel(s3Idx, 3);
+updateControlLockState(state.phase);
+const list = Object.values(state.players).sort((a, b) => b.score - a.score);
+document.getElementById('player-count').innerText = `${list.length} Player${list.length === 1 ? '' : 's'}`;
+const isVotingPhase = ['STAGE_1', 'STAGE_2', 'STAGE_3_ANSWER', 'STAGE_3_VOTE'].includes(state.phase);
+const telemetryEl = document.getElementById('stage-telemetry');
+if (isVotingPhase) {
+telemetryEl.classList.remove('hidden');
+if (state.phase === 'STAGE_3_ANSWER') {
+const totalF = state.finalists.length || 1;
+const lockedF = state.finalists.filter(f => f.locked).length;
+const pct = Math.round((lockedF / totalF) * 100);
+document.getElementById('telemetry-label').innerText = 'Finalists Ready:';
+document.getElementById('submission-counter').innerText = `${lockedF} / ${totalF} (${pct}%)`;
+document.getElementById('submission-bar').style.width = `${pct}%`;
+} else {
+const lockedCount = list.filter(p => p.locked).length;
+const pct = list.length > 0 ? Math.round((lockedCount / list.length) * 100) : 0;
+document.getElementById('telemetry-label').innerText = 'Answers Locked In:';
+document.getElementById('submission-counter').innerText = `${lockedCount} / ${list.length} (${pct}%)`;
+document.getElementById('submission-bar').style.width = `${pct}%`;
+}
+} else {
+telemetryEl.classList.add('hidden');
+}
+// Render Right-Sidebar Leaderboard with full visibility for player names
+const lb = document.getElementById('leaderboard');
+lb.innerHTML = '';
+list.forEach((p, idx) => {
+const row = document.createElement('div');
+row.className = 'group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/80 text-xs font-semibold hover:border-slate-600 transition';
+const lockBadge = isVotingPhase
+? (p.locked ? '<span class="text-emerald-400 shrink-0" title="Locked in">✓</span>' : '<span class="text-slate-600 shrink-0">•</span>')
+: '';
+const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `<span class="text-slate-400 font-mono">#${idx + 1}</span>`;
+row.innerHTML = `
+<div class="flex items-center gap-1.5 min-w-0 flex-1">
+<span class="w-6 shrink-0 text-center">${medal}</span>
+${lockBadge}
+<span class="truncate text-slate-100 text-left">${p.name}</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<span class="text-amber-400 font-bold font-mono">${p.score} pts</span>
+<button onclick="kickPlayer('${p.id}', '${p.name.replace(/'/g, "\'")}')" class="opacity-40 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-red-950 hover:bg-red-700 text-red-300 hover:text-white transition" title="Remove player">✕</button>
+</div>
+`;
+lb.appendChild(row);
+});
+['view-lobby', 'view-stage1', 'view-stage2', 'view-stage3', 'view-podium'].forEach(v => document.getElementById(v).classList.add('hidden'));
+if (state.phase === 'LOBBY') {
+stopTimer();
+document.getElementById('view-lobby').classList.remove('hidden');
+}
+else if (state.phase === 'STAGE_1' || state.phase === 'STAGE_1_REVEAL') {
+document.getElementById('view-stage1').classList.remove('hidden');
+if (cachedQuestions) {
+const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
+const q = deck.stage1[state.stage1Index];
+document.getElementById('s1-trial-badge').classList.toggle('hidden', !q.isTrial);
+document.getElementById('s1-active-prompt').innerText = q.prompt;
+const listEl = document.getElementById('stage1-reveal-list');
+listEl.innerHTML = '';
+if (state.phase === 'STAGE_1') {
+q.items.forEach(item => {
+const d = document.createElement('div');
+d.className = 'p-3.5 bg-slate-800/80 rounded-xl font-semibold border border-slate-700 text-slate-200 text-sm flex items-center gap-3';
+d.innerHTML = `<span class="text-blue-400 font-bold">◻</span> <span>${item.label}</span>`;
+listEl.appendChild(d);
+});
+} else {
+q.revealStats.forEach((s, i) => {
+const d = document.createElement('div');
+d.style.animationDelay = `${i * 80}ms`;
+d.className = 'animate-pop p-3.5 bg-gradient-to-r from-blue-950 to-slate-800 rounded-xl font-bold border border-blue-500/40 text-amber-300 text-sm shadow';
+d.innerText = s;
+listEl.appendChild(d);
+});
+}
+}
+}
+else if (state.phase === 'STAGE_2' || state.phase === 'STAGE_2_REVEAL') {
+document.getElementById('view-stage2').classList.remove('hidden');
+if (cachedQuestions) {
+const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
+const q = deck.stage2[state.stage2Index];
+document.getElementById('s2-trial-badge').classList.toggle('hidden', !q.isTrial);
+document.getElementById('s2-active-prompt').innerText = q.prompt;
+const listEl = document.getElementById('stage2-reveal-list');
+listEl.innerHTML = '';
+if (state.phase === 'STAGE_2_REVEAL') {
+if (!state.clusters || state.clusters.length === 0) {
+listEl.innerHTML = '<div class="p-4 bg-slate-800 rounded-xl text-slate-400 text-sm text-center">No answers submitted this round.</div>';
+} else {
+state.clusters.forEach((c, idx) => {
+const ptsText = q.isTrial ? 'Practice' : `+${c.count * 10} pts`;
+const d = document.createElement('div');
+d.style.animationDelay = `${idx * 90}ms`;
+d.className = 'animate-pop p-3.5 bg-gradient-to-r from-emerald-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-emerald-500/40 text-emerald-300 text-sm shadow';
+d.innerHTML = `<span><span class="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded mr-2">#${idx + 1}</span>${c.display}</span><span class="text-white bg-slate-900/80 px-2.5 py-1 rounded-lg text-xs">${c.count} Match${c.count === 1 ? '' : 'es'} (${ptsText})</span>`;
+listEl.appendChild(d);
+});
+}
+}
+}
+}
+else if (state.phase === 'STAGE_3_ANSWER' || state.phase === 'STAGE_3_VOTE') {
+document.getElementById('view-stage3').classList.remove('hidden');
+if (cachedQuestions) {
+const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
+const q = deck.stage3[state.stage3Index];
+document.getElementById('s3-trial-badge').classList.toggle('hidden', !q.isTrial);
+document.getElementById('s3-active-prompt').innerText = q.prompt;
+document.getElementById('s3-sub-status').innerText =
+state.phase === 'STAGE_3_ANSWER'
+? 'Top 5 Finalists are typing their 1-line answers on their phones...'
+: 'Audience voting is LIVE on all phones!';
+const box = document.getElementById('stage3-votes-list');
+box.innerHTML = '';
+state.finalists.forEach((f, idx) => {
+const d = document.createElement('div');
+d.className = 'p-3.5 bg-gradient-to-r from-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-purple-500/40 text-purple-200 text-sm gap-3';
+if (state.phase === 'STAGE_3_ANSWER') {
+const statusBadge = f.locked
+? '<span class="text-emerald-400 bg-emerald-950/80 border border-emerald-600/40 px-2.5 py-1 rounded-lg text-xs">✓ Ready</span>'
+: '<span class="text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg text-xs animate-pulse">Typing...</span>';
+d.innerHTML = `<span>#${idx + 1} ${f.name}</span>${statusBadge}`;
+} else {
+const ansHtml = f.answer
+? `<div class="text-white font-semibold text-base mt-1">"${f.answer}"</div>`
+: '';
+d.innerHTML = `
+<div class="text-left">
+<div class="text-xs text-purple-300 uppercase tracking-wider">#${idx + 1} ${f.name}</div>
+${ansHtml}
+</div>
+<span class="text-amber-400 bg-slate-900 px-3 py-1.5 rounded-lg shrink-0 font-mono">${f.votes || 0} Votes</span>
+`;
+}
+box.appendChild(d);
+});
+}
+}
+else if (state.phase === 'PODIUM') {
+document.getElementById('view-podium').classList.remove('hidden');
+document.getElementById('podium-1-name').innerText = list[0] ? list[0].name : '—';
+document.getElementById('podium-1-score').innerText = list[0] ? `${list[0].score} pts` : '0 pts';
+document.getElementById('podium-2-name').innerText = list[1] ? list[1].name : '—';
+document.getElementById('podium-2-score').innerText = list[1] ? `${list[1].score} pts` : '0 pts';
+document.getElementById('podium-3-name').innerText = list[2] ? list[2].name : '—';
+document.getElementById('podium-3-score').innerText = list[2] ? `${list[2].score} pts` : '0 pts';
+// If page refreshed while already on Podium, ensure all 3 steps are visible
+if (!podiumSequenceActive) {
+['podium-step-3', 'podium-step-2', 'podium-step-1'].forEach(id => {
+const el = document.getElementById(id);
+el.classList.remove('podium-step-hidden');
+el.classList.add('podium-step-visible');
+});
+}
+}
+});
+function exportCSV() {
+const rows = [["Rank", "Name", "Final Score"]];
+Object.values(currentPlayers).sort((a, b) => b.score - a.score).forEach((p, idx) => {
+rows.push([idx + 1, `"${p.name}"`, p.score]);
+});
+const blob = new Blob([rows.map(e => e.join(",")).join("
+")], { type: 'text/csv' });
+const link = document.createElement("a");
+link.href = URL.createObjectURL(blob);
+link.download = `Accor_Feud_${currentDeck}_${new Date().toISOString().slice(0, 10)}.csv`;
+link.click();
+}
+</script>
 </body>
 </html>
