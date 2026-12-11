@@ -37,8 +37,14 @@
 </div>
 <!-- Screen: Stage 1 (Tap to Rank) -->
 <div id="screen-stage1" class="hidden flex-col gap-2">
-<div class="text-center">
+<div class="text-center space-y-1">
+<div id="s1-mobile-trial" class="hidden inline-block px-3 py-0.5 rounded-full bg-sky-900/80 border border-sky-500/60 text-sky-300 text-[10px] font-black uppercase tracking-widest">
+
+          🎯 Practice Round • No Points
+</div>
+<div>
 <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Round 1: Rapid Ranking</span>
+</div>
 <h3 id="s1-prompt" class="font-bold text-sm text-slate-200 mt-1"></h3>
 <p class="text-xs text-slate-400">Tap options below to fill slots #1 to #5</p>
 </div>
@@ -49,7 +55,15 @@
 </div>
 <!-- Screen: Stage 2 (Hivemind Text) -->
 <div id="screen-stage2" class="hidden flex-col gap-3 text-center">
+<div>
+<div id="s2-mobile-trial" class="hidden mb-1.5 inline-block px-3 py-0.5 rounded-full bg-sky-900/80 border border-sky-500/60 text-sky-300 text-[10px] font-black uppercase tracking-widest">
+
+          🎯 Practice Round • No Points
+</div>
+<div>
 <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Round 2: Public Voting</span>
+</div>
+</div>
 <h3 id="s2-prompt" class="text-base font-bold"></h3>
 <p class="text-xs text-slate-400">Guess what your colleagues will answer!</p>
 <input id="input-hivemind" type="text" placeholder="Type short answer..." class="w-full p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-center font-bold focus:outline-none focus:border-emerald-400" />
@@ -57,8 +71,14 @@
 </div>
 <!-- Screen: Stage 3 (Finale Voting) -->
 <div id="screen-stage3" class="hidden flex-col gap-3">
-<div class="text-center">
+<div class="text-center space-y-1">
+<div id="s3-mobile-trial" class="hidden inline-block px-3 py-0.5 rounded-full bg-sky-900/80 border border-sky-500/60 text-sky-300 text-[10px] font-black uppercase tracking-widest">
+
+          🎯 Practice Round • No Points
+</div>
+<div>
 <span class="text-xs font-bold uppercase tracking-widest text-purple-400">Round 3: Final Showdown</span>
+</div>
 <h3 id="s3-prompt" class="font-bold text-sm text-slate-200 mt-1"></h3>
 <p class="text-xs text-slate-400">Vote for your favorite finalist answer!</p>
 </div>
@@ -113,11 +133,13 @@
 
     let cachedQuestions = null;
 
-    let lastRenderedS1 = -1;
+    let lastRenderedS1 = '';
 
-    let lastRenderedS2 = -1;
+    let lastRenderedS2 = '';
 
-    let lastRenderedS3 = -1;
+    let lastRenderedS3 = '';
+
+    let localLockedKey = '';
 
     let myPlayerId = localStorage.getItem('feud_playerId');
 
@@ -259,6 +281,12 @@
 
     }
 
+    function getActiveRoundKey(state) {
+
+      return `${state.deck}_${state.phase}_${state.stage1Index}_${state.stage2Index}_${state.stage3Index}`;
+
+    }
+
     socket.on('state_sync', (state) => {
 
       const me = state.players[myPlayerId];
@@ -281,7 +309,9 @@
 
       document.getElementById('player-display').innerText = me.name;
 
-      if (me.locked && ['STAGE_1', 'STAGE_2', 'STAGE_3'].includes(state.phase)) {
+      const roundKey = getActiveRoundKey(state);
+
+      if ((me.locked || localLockedKey === roundKey) && ['STAGE_1', 'STAGE_2', 'STAGE_3'].includes(state.phase)) {
 
         showScreen('screen-locked');
 
@@ -291,11 +321,11 @@
 
       if (state.phase === 'LOBBY') showScreen('screen-waiting');
 
-      else if (state.phase === 'STAGE_1') renderStage1(state);
+      else if (state.phase === 'STAGE_1') renderStage1(state, roundKey);
 
-      else if (state.phase === 'STAGE_2') renderStage2(state);
+      else if (state.phase === 'STAGE_2') renderStage2(state, roundKey);
 
-      else if (state.phase === 'STAGE_3') renderStage3(state);
+      else if (state.phase === 'STAGE_3') renderStage3(state, roundKey);
 
       else if (state.phase === 'STAGE_1_REVEAL' || state.phase === 'STAGE_2_REVEAL') {
 
@@ -321,7 +351,15 @@
 
       const title = document.getElementById('result-title');
 
-      if (earned > 0) {
+      if (me.lastWasTrial) {
+
+        badge.innerText = 'PRACTICE • 0 PTS';
+
+        badge.className = 'inline-block px-5 py-2 rounded-2xl bg-sky-500/20 border border-sky-500/40 text-sky-300 font-black text-2xl';
+
+        title.innerText = 'Warm-Up Complete!';
+
+      } else if (earned > 0) {
 
         badge.innerText = `+${earned} PTS`;
 
@@ -357,15 +395,17 @@
 
     }
 
-    function renderStage1(state) {
+    function renderStage1(state, roundKey) {
 
       const q = getQuestion(state.deck, 'stage1', state.stage1Index);
 
       if (!q) return;
 
-      if (lastRenderedS1 !== state.stage1Index) {
+      const key = `${state.deck}_${state.stage1Index}`;
 
-        lastRenderedS1 = state.stage1Index;
+      if (lastRenderedS1 !== key) {
+
+        lastRenderedS1 = key;
 
         currentRanking = [];
 
@@ -375,7 +415,11 @@
 
       showScreen('screen-stage1');
 
+      document.getElementById('s1-mobile-trial').classList.toggle('hidden', !q.isTrial);
+
       document.getElementById('s1-prompt').innerText = q.prompt;
+
+      document.getElementById('btn-submit-rank').dataset.roundKey = roundKey;
 
       refreshRankUI();
 
@@ -467,21 +511,25 @@
 
     function submitRanking() {
 
+      localLockedKey = document.getElementById('btn-submit-rank').dataset.roundKey || '';
+
       socket.emit('submit_answer', currentRanking.map(x => x.id));
 
       showScreen('screen-locked');
 
     }
 
-    function renderStage2(state) {
+    function renderStage2(state, roundKey) {
 
       const q = getQuestion(state.deck, 'stage2', state.stage2Index);
 
       if (!q) return;
 
-      if (lastRenderedS2 !== state.stage2Index) {
+      const key = `${state.deck}_${state.stage2Index}`;
 
-        lastRenderedS2 = state.stage2Index;
+      if (lastRenderedS2 !== key) {
+
+        lastRenderedS2 = key;
 
         document.getElementById('input-hivemind').value = '';
 
@@ -489,15 +537,23 @@
 
       showScreen('screen-stage2');
 
+      document.getElementById('s2-mobile-trial').classList.toggle('hidden', !q.isTrial);
+
       document.getElementById('s2-prompt').innerText = q.prompt;
+
+      document.getElementById('input-hivemind').dataset.roundKey = roundKey;
 
     }
 
     function submitHivemind() {
 
-      const val = document.getElementById('input-hivemind').value.trim();
+      const input = document.getElementById('input-hivemind');
+
+      const val = input.value.trim();
 
       if (!val) return;
+
+      localLockedKey = input.dataset.roundKey || '';
 
       socket.emit('submit_answer', val);
 
@@ -505,15 +561,17 @@
 
     }
 
-    function renderStage3(state) {
+    function renderStage3(state, roundKey) {
 
       const q = getQuestion(state.deck, 'stage3', state.stage3Index);
 
       if (!q) return;
 
-      lastRenderedS3 = state.stage3Index;
+      lastRenderedS3 = `${state.deck}_${state.stage3Index}`;
 
       showScreen('screen-stage3');
+
+      document.getElementById('s3-mobile-trial').classList.toggle('hidden', !q.isTrial);
 
       document.getElementById('s3-prompt').innerText = q.prompt;
 
@@ -530,6 +588,8 @@
         btn.innerHTML = `<span>${f.name}</span> <span class="text-xs bg-amber-500/20 text-amber-300 px-2 py-1 rounded">Vote</span>`;
 
         btn.onclick = () => {
+
+          localLockedKey = roundKey;
 
           socket.emit('vote_finalist', f.id);
 
