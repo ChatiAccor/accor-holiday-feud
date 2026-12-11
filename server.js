@@ -54,7 +54,7 @@ let gameState = {
 
 };
 
-// Throttled broadcast to handle 180+ concurrent submissions smoothly
+// Throttled broadcast for 180+ concurrent users
 
 let broadcastTimer = null;
 
@@ -494,17 +494,65 @@ io.on('connection', (socket) => {
 
         const sorted = Object.entries(gameState.players).sort((a, b) => b[1].score - a[1].score);
 
-        gameState.finalists = sorted.slice(0, 5).map(([id, p]) => ({ id, name: p.name, score: p.score, votes: 0 }));
+        gameState.finalists = sorted.slice(0, 5).map(([id, p]) => ({
+
+          id,
+
+          name: p.name,
+
+          score: p.score,
+
+          answer: '',
+
+          locked: false,
+
+          votes: 0
+
+        }));
 
       } else {
 
-        // Reset per-question vote counter while keeping finalist lineup
+        gameState.finalists.forEach(f => {
 
-        gameState.finalists.forEach(f => { f.votes = 0; });
+          f.answer = '';
+
+          f.locked = false;
+
+          f.votes = 0;
+
+          if (gameState.players[f.id]) f.score = gameState.players[f.id].score;
+
+        });
 
       }
 
-      gameState.phase = 'STAGE_3';
+      const q = DECKS[gameState.deck].stage3[gameState.stage3Index];
+
+      const isTrial = Boolean(q && q.isTrial);
+
+      // Trial goes straight to crowd voting; Q1-Q3 let the 5 finalists submit short text first
+
+      gameState.phase = isTrial ? 'STAGE_3_VOTE' : 'STAGE_3_ANSWER';
+
+      Object.values(gameState.players).forEach(p => { p.locked = false; });
+
+    }
+
+    else if (action === 'OPEN_STAGE_3_VOTE') {
+
+      if (gameState.phase !== 'STAGE_3_ANSWER') return;
+
+      gameState.finalists.forEach(f => {
+
+        if (!f.answer || !f.answer.trim()) {
+
+          f.answer = '(Too busy celebrating — vote for me anyway!)';
+
+        }
+
+      });
+
+      gameState.phase = 'STAGE_3_VOTE';
 
       Object.values(gameState.players).forEach(p => { p.locked = false; });
 
@@ -554,11 +602,39 @@ io.on('connection', (socket) => {
 
   });
 
+  socket.on('submit_finalist_answer', (answer) => {
+
+    const pId = socket.playerId;
+
+    if (!pId || gameState.phase !== 'STAGE_3_ANSWER') return;
+
+    const f = gameState.finalists.find(x => x.id === pId);
+
+    if (f) {
+
+      f.answer = (answer || '').trim().slice(0, 80);
+
+      f.locked = true;
+
+      if (gameState.players[pId]) gameState.players[pId].locked = true;
+
+      socket.emit('answer_locked');
+
+      scheduleBroadcast(false);
+
+    }
+
+  });
+
   socket.on('vote_finalist', (finalistId) => {
 
     const pId = socket.playerId;
 
-    if (!pId || !gameState.players[pId]) return;
+    if (!pId || !gameState.players[pId] || gameState.phase !== 'STAGE_3_VOTE') return;
+
+    const totalPlayers = Object.keys(gameState.players).length;
+
+    if (pId === finalistId && totalPlayers > 1) return;
 
     if (!gameState.players[pId].locked) {
 
@@ -575,6 +651,8 @@ io.on('connection', (socket) => {
         if (!isTrial && gameState.players[finalistId]) {
 
           gameState.players[finalistId].score += 25;
+
+          f.score = gameState.players[finalistId].score;
 
         }
 
