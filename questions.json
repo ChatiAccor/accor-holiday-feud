@@ -1,683 +1,624 @@
-const express = require('express');
+{
 
-const http = require('http');
+  "day1": {
 
-const { Server } = require('socket.io');
+    "name": "Day 1: Revenue & BI",
 
-const path = require('path');
+    "stage1": [
 
-const fs = require('fs');
+      {
 
-const app = express();
+        "isTrial": true,
 
-const server = http.createServer(app);
+        "prompt": "WARM-UP (NO POINTS): Rank the 5 stages of realizing you joined a Teams call with your camera ON while still in pajamas (Millisecond 1 to Recovery):",
 
-const io = new Server(server, {
+        "items": [
 
-  cors: { origin: '*' },
+          { "id": "t1", "label": "Pure soul-leaving-body eye widen" },
 
-  pingInterval: 10000,
+          { "id": "t2", "label": "Aggressive mouse-flailing to find the camera button" },
 
-  pingTimeout: 20000
+          { "id": "t3", "label": "Freezing completely still hoping they think your Wi-Fi lagged" },
 
-});
+          { "id": "t4", "label": "Blaming 'weird webcam glitches this morning'" },
 
-app.use(express.static(path.join(__dirname, 'public')));
+          { "id": "t5", "label": "Turning camera back on 3 minutes later wearing a blazer over a hoodie" }
 
-function loadQuestions() {
+        ],
 
-  const data = fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8');
+        "correctOrder": ["t1", "t2", "t3", "t4", "t5"],
 
-  return JSON.parse(data);
+        "revealStats": [
 
-}
+          "#1 Soul-leaving-body eye widen (0.1 seconds)",
 
-let DECKS = loadQuestions();
+          "#2 Aggressive mouse-flailing across two monitors",
 
-let gameState = {
+          "#3 Freezing like a statue to fake bad Wi-Fi",
 
-  phase: 'LOBBY',
+          "#4 'Sorry, weird camera glitch this morning'",
 
-  deck: 'day1',
+          "#5 Reappearing in a blazer over pajamas"
 
-  stage1Index: 0,
+        ]
 
-  stage2Index: 0,
+      },
 
-  stage3Index: 0,
+      {
 
-  players: {},
+        "prompt": "1. Rank these performance metrics by which drop gives a GM the biggest panic attack (Most Panic to Least):",
 
-  clusters: [],
+        "items": [
 
-  finalists: []
+          { "id": "m1", "label": "RevPAR Index / RGI (Fair market share drop)" },
 
-};
+          { "id": "m2", "label": "Direct Web Channel Share vs OTAs" },
 
-// Throttled broadcast for 180+ concurrent users
+          { "id": "m3", "label": "ADR (Average Daily Rate)" },
 
-let broadcastTimer = null;
+          { "id": "m4", "label": "Total Revenue per Available Room (TrevPAR)" },
 
-function scheduleBroadcast(immediate = false) {
+          { "id": "m5", "label": "Overall Occupancy Percentage" }
 
-  if (immediate) {
+        ],
 
-    if (broadcastTimer) {
+        "correctOrder": ["m1", "m3", "m5", "m2", "m4"],
 
-      clearTimeout(broadcastTimer);
+        "revealStats": [
 
-      broadcastTimer = null;
+          "#1 RGI / Market Share (Losing to the comp set hurts GM pride most)",
 
-    }
+          "#2 ADR (Rate integrity collapse)",
 
-    io.emit('state_sync', gameState);
+          "#3 Occupancy % (Empty beds are visible to everyone)",
 
-    return;
+          "#4 Direct Channel Share (High OTA commission sting)",
+
+          "#5 TrevPAR (Ancillary spend usually gets addressed last)"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "2. Rank these survival essentials for a 9:00 AM Monday pick-up call (Most Essential to Least):",
+
+        "items": [
+
+          { "id": "s1", "label": "Double Espresso / Black Coffee" },
+
+          { "id": "s2", "label": "Mute button on Microsoft Teams" },
+
+          { "id": "s3", "label": "Nodding seriously while still loading the BI dashboard" },
+
+          { "id": "s4", "label": "Blaming 'unusual weekend weather' in advance" },
+
+          { "id": "s5", "label": "Camera turned on at 8:59 AM sharp" }
+
+        ],
+
+        "correctOrder": ["s1", "s2", "s3", "s4", "s5"],
+
+        "revealStats": [
+
+          "#1 Double Coffee (Non-negotiable)",
+
+          "#2 Teams Mute Button (Saves careers daily)",
+
+          "#3 Strategic nodding while Power BI refreshes",
+
+          "#4 Pre-loaded weather excuse",
+
+          "#5 Camera on at 8:59 AM (Pure bravery)"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "3. Rank the typical evolution of a Q4 Budget / Forecast file name (From Start to Final Approval):",
+
+        "items": [
+
+          { "id": "f1", "label": "Budget_2027_Draft_v1.xlsx" },
+
+          { "id": "f2", "label": "Budget_2027_Realistic_v3.xlsx" },
+
+          { "id": "f3", "label": "Budget_2027_POST_GM_REVIEW_v6.xlsx" },
+
+          { "id": "f4", "label": "Budget_2027_FINAL_v11.xlsx" },
+
+          { "id": "f5", "label": "Budget_2027_FINAL_FINAL_USE_THIS_ONE_v14_ACTUAL.xlsx" }
+
+        ],
+
+        "correctOrder": ["f1", "f2", "f3", "f4", "f5"],
+
+        "revealStats": [
+
+          "#1 Draft v1 (The optimistic phase)",
+
+          "#2 Realistic v3 (The compromise phase)",
+
+          "#3 Post GM Review v6 (The panic adjustments)",
+
+          "#4 FINAL v11 (The illusion of completion)",
+
+          "#5 FINAL_FINAL_USE_THIS_ONE_v14_ACTUAL (The reality)"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "4. Rank how a Revenue Manager secretly applies dynamic pricing to their personal life (Everyday Habit to Peak Over-Optimization):",
+
+        "items": [
+
+          { "id": "p1", "label": "Refusing an Uber due to a 1.3x surge and walking 25 mins in the rain" },
+
+          { "id": "p2", "label": "Tracking flight prices in 4 incognito tabs for 3 weeks to save €14" },
+
+          { "id": "p3", "label": "Calculating 'cost per wear' before buying a winter coat" },
+
+          { "id": "p4", "label": "Booking a Tuesday birthday dinner because 'weekend demand is inflated'" },
+
+          { "id": "p5", "label": "Building a color-coded Excel forecast for a 3-day trip with friends" }
+
+        ],
+
+        "correctOrder": ["p1", "p2", "p3", "p4", "p5"],
+
+        "revealStats": [
+
+          "#1 Refusing surge pricing on principle",
+
+          "#2 Multi-tab incognito flight stalking",
+
+          "#3 Mental cost-per-wear ROI math",
+
+          "#4 Shifting social plans to off-peak midweek",
+
+          "#5 Full Excel P&L for a weekend getaway"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "5. Rank these iconic Accor hotel brands by global network size (Largest footprint to Most exclusive luxury):",
+
+        "items": [
+
+          { "id": "b1", "label": "ibis Family (ibis, ibis Styles, ibis budget)" },
+
+          { "id": "b2", "label": "Mercure" },
+
+          { "id": "b3", "label": "Novotel" },
+
+          { "id": "b4", "label": "Pullman" },
+
+          { "id": "b5", "label": "Raffles / Orient Express" }
+
+        ],
+
+        "correctOrder": ["b1", "b2", "b3", "b4", "b5"],
+
+        "revealStats": [
+
+          "#1 ibis Family (~2,500+ properties globally)",
+
+          "#2 Mercure (~950+ properties)",
+
+          "#3 Novotel (~560+ properties)",
+
+          "#4 Pullman (~150+ properties)",
+
+          "#5 Raffles / Orient Express (~20+ ultra-luxury icons)"
+
+        ]
+
+      }
+
+    ],
+
+    "stage2": [
+
+      {
+
+        "isTrial": true,
+
+        "prompt": "WARM-UP (NO POINTS): What is the #1 thing everyone pretends to do while waiting for a massive Excel sheet to finish loading?"
+
+      },
+
+      { "prompt": "1. What is the #1 phrase guaranteed to trigger a Revenue Manager during a Monday morning pick-up meeting?" },
+
+      { "prompt": "2. Name an excuse a General Manager uses to override the RMS algorithm's recommended pricing." },
+
+      { "prompt": "3. What is the #1 pattern everyone uses when IT forces them to create a 'brand new' password every 90 days?" },
+
+      { "prompt": "4. Name a vanity metric that looks incredible on a BI dashboard but means almost nothing in reality." },
+
+      { "prompt": "5. What is the very first website or app a Revenue Manager checks the second they wake up?" },
+
+      { "prompt": "6. Name something people always swear they will 'start doing in January' every single December." },
+
+      { "prompt": "7. What is the immediate VERBAL reaction (keep it PG!) when a hotel accidentally loads a €0.00 mistake rate online?" },
+
+      { "prompt": "8. Name a software tool that BI and Revenue professionals would fight to defend with their lives." },
+
+      { "prompt": "9. Name a Christmas song you hear so many times in hotel lobbies in December that it starts haunting your dreams." },
+
+      { "prompt": "10. What is an instant giveaway that someone pretending to understand RevPAR actually has no idea what it is?" },
+
+      { "prompt": "11. What is the #1 thing people are secretly doing off-camera during a 60-minute all-hands Teams call?" },
+
+      { "prompt": "12. What everyday personal life decision does a Revenue Manager secretly treat like a dynamic pricing algorithm?" },
+
+      { "prompt": "13. Name the most classic, cliché Secret Santa gift someone buys at the last minute." },
+
+      { "prompt": "14. What is the very first thing you inspect the second you walk into your hotel room on holiday?" },
+
+      { "prompt": "15. Name an item from an Accor hotel room that guests most frequently 'accidentally' pack into their luggage." },
+
+      { "prompt": "16. What is the most overused corporate buzzword spoken on Accor Teams calls in December?" },
+
+      { "prompt": "17. What is the very first thing an Accor employee does the exact second their Out-of-Office auto-reply goes live?" },
+
+      { "prompt": "18. Name a holiday dish or treat that looks stunning on a festive buffet but tastes completely underwhelming." },
+
+      { "prompt": "19. What is the #1 giveaway that a hotel guest secretly works in hospitality themselves?" },
+
+      { "prompt": "20. What is the absolute worst excuse a colleague could use to sneak out of the company Christmas party early?" }
+
+    ],
+
+    "stage3": [
+
+      {
+
+        "isTrial": true,
+
+        "prompt": "WARM-UP VOTE (NO POINTS): Looking at our Top 5 Finalists—who is most likely to still be at the hotel bar at 3:00 AM after the Christmas party?"
+
+      },
+
+      {
+
+        "prompt": "1. Your Christmas Eve flight is overbooked and there is ONE middle seat left. Type your 1-line excuse to the gate agent:"
+
+      },
+
+      {
+
+        "prompt": "2. Give us your boldest, funniest 1-line forecast for travel, hotels, or office life in 2030:"
+
+      },
+
+      {
+
+        "prompt": "3. FOR THE CROWN: You accidentally became CEO of Accor for 24 hours. Type your very first chaotic rule:"
+
+      }
+
+    ]
+
+  },
+
+  "day2": {
+
+    "name": "Day 2: Full Funnel Marketing",
+
+    "stage1": [
+
+      {
+
+        "isTrial": true,
+
+        "prompt": "WARM-UP (NO POINTS): Rank these classic excuses for why a campaign launch got pushed to 'next Tuesday' (Most Classic to Boldest):",
+
+        "items": [
+
+          { "id": "mt1", "label": "'Waiting on final brand compliance sign-off'" },
+
+          { "id": "mt2", "label": "'Translations are still with the local agency'" },
+
+          { "id": "mt3", "label": "'The tracking UTM link broke in staging'" },
+
+          { "id": "mt4", "label": "'The GM didn't like the shade of blue in the hero banner'" },
+
+          { "id": "mt5", "label": "'Mercury is in retrograde'" }
+
+        ],
+
+        "correctOrder": ["mt1", "mt2", "mt3", "mt4", "mt5"],
+
+        "revealStats": [
+
+          "#1 Brand Compliance sign-off (Universal shield)",
+
+          "#2 Localization & translation delays",
+
+          "#3 Broken UTM tracking tags",
+
+          "#4 GM aesthetic feedback on hero imagery",
+
+          "#5 Mercury in retrograde (Honest at least)"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "1. Rank the traditional marketing funnel stages by where prospective hotel guests drop off the most (Highest drop-off to Lowest):",
+
+        "items": [
+
+          { "id": "k1", "label": "Initial Brand Awareness & Social Discovery" },
+
+          { "id": "k2", "label": "Hotel Property Page Browsing & Room Consideration" },
+
+          { "id": "k3", "label": "Checkout Booking Engine (Payment & Card details)" },
+
+          { "id": "k4", "label": "Post-stay ALL Loyalty program enrollment" },
+
+          { "id": "k5", "label": "Repeat Direct Booking Conversion" }
+
+        ],
+
+        "correctOrder": ["k1", "k2", "k3", "k4", "k5"],
+
+        "revealStats": [
+
+          "#1 Top of Funnel Discovery (~90%+ drop-off from initial ad click)",
+
+          "#2 Property Browsing (Window shoppers comparing 6 tabs)",
+
+          "#3 Checkout Engine (Cart abandonment at hidden fees/taxes)",
+
+          "#4 Post-Stay Loyalty Signup",
+
+          "#5 Repeat Direct Rebooking"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "2. Rank these digital marketing ad metrics from most respected by the CFO to pure vanity:",
+
+        "items": [
+
+          { "id": "a1", "label": "Direct Booking ROAS (Return on Ad Spend)" },
+
+          { "id": "a2", "label": "Net CPA (Cost Per Acquisition)" },
+
+          { "id": "a3", "label": "E-Commerce Conversion Rate %" },
+
+          { "id": "a4", "label": "Ad Click-Through Rate (CTR)" },
+
+          { "id": "a5", "label": "TikTok & Instagram Video Impressions / Views" }
+
+        ],
+
+        "correctOrder": ["a1", "a2", "a3", "a4", "a5"],
+
+        "revealStats": [
+
+          "#1 ROAS (Money in vs. Money out — CFO language)",
+
+          "#2 Cost Per Acquisition (CPA)",
+
+          "#3 Conversion Rate %",
+
+          "#4 Click-Through Rate (CTR)",
+
+          "#5 Social Media Impressions (CFO: 'Can we pay salaries with impressions?')"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "3. Rank email subject lines by average open rate performance (Highest Open Rate to Instant Delete):",
+
+        "items": [
+
+          { "id": "e1", "label": "'[URGENT] Your 15,000 ALL Reward Points are expiring soon'" },
+
+          { "id": "e2", "label": "'Flash Sale: 40% off across Europe for 48 hours only'" },
+
+          { "id": "e3", "label": "'Did you forget something in your basket?' (Abandoned Cart)" },
+
+          { "id": "e4", "label": "'A Holiday Greeting & Note from our CEO'" },
+
+          { "id": "e5", "label": "'Accor Monthly Newsletter: Volume 84 (December)'" }
+
+        ],
+
+        "correctOrder": ["e1", "e3", "e2", "e5", "e4"],
+
+        "revealStats": [
+
+          "#1 Points Expiring (~54% Open Rate — Pure panic)",
+
+          "#2 Cart Abandonment prompt (~42%)",
+
+          "#3 48-Hour Flash Sale (~31%)",
+
+          "#4 Generic Monthly Newsletter (~16%)",
+
+          "#5 Corporate Letter from the CEO (~7% — Instant archive)"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "4. Rank the painful lifecycle of an influencer collaboration request (From First Contact to Reality):",
+
+        "items": [
+
+          { "id": "i1", "label": "DM arrives: 'Hey love your vibe, let's collab for 3 nights in a suite'" },
+
+          { "id": "i2", "label": "Marketing checks their profile and discovers 82% bought bot followers" },
+
+          { "id": "i3", "label": "Hotel GM forwards the DM with note: 'Can we give them a free stay?'" },
+
+          { "id": "i4", "label": "Marketing politely sends the standard Media Kit & Barter Rate card" },
+
+          { "id": "i5", "label": "Influencer leaves Marketing on 'Read' and never replies" }
+
+        ],
+
+        "correctOrder": ["i1", "i3", "i2", "i4", "i5"],
+
+        "revealStats": [
+
+          "#1 The unsolicited DM arrival",
+
+          "#2 The GM excitedly forwarding the DM",
+
+          "#3 Marketing running the follower authenticity audit",
+
+          "#4 Sending the official media rate card",
+
+          "#5 The influencer ghosting immediately"
+
+        ]
+
+      },
+
+      {
+
+        "prompt": "5. Rank loyalty perks by what ALL (Accor Live Limitless) members fight for the hardest:",
+
+        "items": [
+
+          { "id": "l1", "label": "Guaranteed Suite Room Upgrade upon arrival" },
+
+          { "id": "l2", "label": "4:00 PM Late Checkout on Sunday" },
+
+          { "id": "l3", "label": "Executive Lounge access (Free evening canapés & wine)" },
+
+          { "id": "l4", "label": "Double Reward Points multiplier" },
+
+          { "id": "l5", "label": "The Welcome Drink voucher at the hotel bar" }
+
+        ],
+
+        "correctOrder": ["l1", "l3", "l2", "l4", "l5"],
+
+        "revealStats": [
+
+          "#1 Suite Upgrades (The ultimate holy grail flex)",
+
+          "#2 Executive Club Lounge access",
+
+          "#3 4:00 PM Late Checkout",
+
+          "#4 Bonus Reward Points",
+
+          "#5 The paper Welcome Drink voucher"
+
+        ]
+
+      }
+
+    ],
+
+    "stage2": [
+
+      {
+
+        "isTrial": true,
+
+        "prompt": "WARM-UP (NO POINTS): What is the #1 detail marketers immediately spot when looking at a hotel bedroom photoshoot?"
+
+      },
+
+      { "prompt": "1. What is the single most overused corporate buzzword in hospitality marketing strategy decks?" },
+
+      { "prompt": "2. Name an item every travel creator or influencer photographs within 60 seconds of entering an Accor hotel room." },
+
+      { "prompt": "3. What is the fastest thing a hotel team can do to get their local ad campaign immediately rejected by Brand Compliance?" },
+
+      { "prompt": "4. What is the #1 reason a loyal guest immediately hits 'Unsubscribe' on an Accor marketing email?" },
+
+      { "prompt": "5. When a hotel GM replies to a negative TripAdvisor review, what is the #1 corporate cliché sentence they always use?" },
+
+      { "prompt": "6. Name a digital marketing metric that sounds incredibly sophisticated during a presentation but nobody actually understands." },
+
+      { "prompt": "7. What is the biggest red flag in an inbound brand partnership or collaboration pitch email?" },
+
+      { "prompt": "8. Name a creative asset that Central Marketing begs hotels to provide that takes the property 6 months to send." },
+
+      { "prompt": "9. What is something digital performance marketers do that colleagues in other departments think is dark magic?" },
+
+      { "prompt": "10. What does an ALL loyalty member actually order when redeeming their paper Welcome Drink voucher at the bar?" },
+
+      { "prompt": "11. What is the most terrifying email subject line a Marketing Director can receive at 4:45 PM on a Friday?" },
+
+      { "prompt": "12. If ALL reward points were officially recognized as currency in everyday life, what would hotel guests buy first?" },
+
+      { "prompt": "13. Name a photo that is guaranteed to appear on 100% of luxury hotel social media accounts." },
+
+      { "prompt": "14. What is the #1 feedback a hotel GM gives on a brand-approved video edit?" },
+
+      { "prompt": "15. Name an item from an Accor hotel room that guests most frequently 'accidentally' pack into their luggage." },
+
+      { "prompt": "16. What is the #1 giveaway that a hotel guest secretly works in hospitality themselves?" },
+
+      { "prompt": "17. What is the very first thing an Accor employee does the exact second their Out-of-Office auto-reply goes live?" },
+
+      { "prompt": "18. Name a holiday dish or treat that looks stunning on a festive buffet but tastes completely underwhelming." },
+
+      { "prompt": "19. What is the absolute worst excuse a colleague could use to sneak out of the company Christmas party early?" },
+
+      { "prompt": "20. If Marketing and Revenue Management swapped jobs for one day, what would happen first?" }
+
+    ],
+
+    "stage3": [
+
+      {
+
+        "isTrial": true,
+
+        "prompt": "WARM-UP VOTE (NO POINTS): Looking at our Top 5 Finalists—who is most likely to still be at the hotel bar at 3:00 AM after the Christmas party?"
+
+      },
+
+      {
+
+        "prompt": "1. Your Christmas Eve flight is overbooked and there is ONE middle seat left. Type your 1-line excuse to the gate agent:"
+
+      },
+
+      {
+
+        "prompt": "2. Give us your boldest, funniest 1-line forecast for travel, hotels, or office life in 2030:"
+
+      },
+
+      {
+
+        "prompt": "3. FOR THE CROWN: Santa checked into an Accor hotel at 3:00 AM on Christmas Day and left a 1-star review. What was his complaint?"
+
+      }
+
+    ]
 
   }
 
-  if (!broadcastTimer) {
-
-    broadcastTimer = setTimeout(() => {
-
-      broadcastTimer = null;
-
-      io.emit('state_sync', gameState);
-
-    }, 250);
-
-  }
-
 }
-
-function normalize(str) {
-
-  return (str || '')
-
-    .toLowerCase()
-
-    .trim()
-
-    .replace(/[^\w\s]/gi, '')
-
-    .replace(/^(the|a|an)\s+/i, '');
-
-}
-
-function similarity(s1, s2) {
-
-  let longer = s1.length < s2.length ? s2 : s1;
-
-  let shorter = s1.length < s2.length ? s1 : s2;
-
-  if (longer.length === 0) return 1.0;
-
-  let costs = [];
-
-  for (let i = 0; i <= longer.length; i++) {
-
-    let lastValue = i;
-
-    for (let j = 0; j <= shorter.length; j++) {
-
-      if (i === 0) costs[j] = j;
-
-      else if (j > 0) {
-
-        let newValue = costs[j - 1];
-
-        if (longer.charAt(i - 1) !== shorter.charAt(j - 1)) {
-
-          newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
-
-        }
-
-        costs[j - 1] = lastValue;
-
-        lastValue = newValue;
-
-      }
-
-    }
-
-    if (i > 0) costs[shorter.length] = lastValue;
-
-  }
-
-  return (longer.length - costs[shorter.length]) / parseFloat(longer.length);
-
-}
-
-io.on('connection', (socket) => {
-
-  socket.on('player_join', ({ playerId, name }) => {
-
-    if (!playerId) return;
-
-    const cleanName = (name || '').trim().slice(0, 20);
-
-    if (!cleanName) {
-
-      socket.emit('join_error', 'Please enter a valid name to join.');
-
-      return;
-
-    }
-
-    const duplicate = Object.values(gameState.players).find(
-
-      p => p.id !== playerId && p.name.toLowerCase() === cleanName.toLowerCase()
-
-    );
-
-    if (duplicate) {
-
-      socket.emit('join_error', `"${cleanName}" is already taken! Try adding your last initial or hotel.`);
-
-      return;
-
-    }
-
-    socket.playerId = playerId;
-
-    if (!gameState.players[playerId]) {
-
-      gameState.players[playerId] = {
-
-        id: playerId,
-
-        name: cleanName,
-
-        score: 0,
-
-        locked: false,
-
-        currentAnswer: null,
-
-        lastPoints: 0,
-
-        lastBreakdown: '',
-
-        lastWasTrial: false
-
-      };
-
-    } else {
-
-      gameState.players[playerId].name = cleanName;
-
-    }
-
-    socket.emit('join_success', gameState.players[playerId]);
-
-    scheduleBroadcast(false);
-
-  });
-
-  socket.on('host_action', ({ action, payload }) => {
-
-    if (action === 'SET_DECK' || action === 'START_LOBBY') {
-
-      DECKS = loadQuestions();
-
-    }
-
-    if (action === 'SET_DECK') {
-
-      gameState.deck = payload.deck;
-
-      gameState.stage1Index = 0;
-
-      gameState.stage2Index = 0;
-
-      gameState.stage3Index = 0;
-
-    }
-
-    else if (action === 'START_LOBBY') {
-
-      gameState.phase = 'LOBBY';
-
-      gameState.stage1Index = 0;
-
-      gameState.stage2Index = 0;
-
-      gameState.stage3Index = 0;
-
-      gameState.clusters = [];
-
-      gameState.finalists = [];
-
-      Object.values(gameState.players).forEach(p => {
-
-        p.score = 0;
-
-        p.locked = false;
-
-        p.currentAnswer = null;
-
-        p.lastPoints = 0;
-
-        p.lastBreakdown = '';
-
-        p.lastWasTrial = false;
-
-      });
-
-    }
-
-    else if (action === 'SET_STAGE_1_QUESTION') {
-
-      gameState.stage1Index = payload.index;
-
-      gameState.phase = 'STAGE_1';
-
-      Object.values(gameState.players).forEach(p => {
-
-        p.locked = false;
-
-        p.currentAnswer = null;
-
-        p.lastPoints = 0;
-
-        p.lastBreakdown = '';
-
-        p.lastWasTrial = false;
-
-      });
-
-    }
-
-    else if (action === 'REVEAL_STAGE_1') {
-
-      if (gameState.phase !== 'STAGE_1') return;
-
-      const q = DECKS[gameState.deck].stage1[gameState.stage1Index];
-
-      const isTrial = Boolean(q.isTrial);
-
-      Object.values(gameState.players).forEach(player => {
-
-        let earned = 0;
-
-        let exact = 0;
-
-        let close = 0;
-
-        player.lastWasTrial = isTrial;
-
-        if (Array.isArray(player.currentAnswer)) {
-
-          player.currentAnswer.forEach((itemId, idx) => {
-
-            const correctIdx = q.correctOrder.indexOf(itemId);
-
-            if (correctIdx === idx) {
-
-              earned += 20;
-
-              exact++;
-
-            } else if (Math.abs(correctIdx - idx) === 1) {
-
-              earned += 10;
-
-              close++;
-
-            }
-
-          });
-
-          if (isTrial) {
-
-            player.lastBreakdown = `Warm-up complete! You got ${exact} exact and ${close} off-by-one. Real points begin on Question 1!`;
-
-            earned = 0;
-
-          } else {
-
-            player.lastBreakdown = `${exact} exact spot${exact === 1 ? '' : 's'} (+${exact * 20}), ${close} off-by-one (+${close * 10})`;
-
-          }
-
-        } else {
-
-          player.lastBreakdown = isTrial
-
-            ? 'Warm-up round complete! Get ready for Question 1.'
-
-            : 'No ranking locked in before the reveal.';
-
-          earned = 0;
-
-        }
-
-        player.score += earned;
-
-        player.lastPoints = earned;
-
-      });
-
-      gameState.phase = 'STAGE_1_REVEAL';
-
-    }
-
-    else if (action === 'SET_STAGE_2_QUESTION') {
-
-      gameState.stage2Index = payload.index;
-
-      gameState.phase = 'STAGE_2';
-
-      gameState.clusters = [];
-
-      Object.values(gameState.players).forEach(p => {
-
-        p.locked = false;
-
-        p.currentAnswer = null;
-
-        p.lastPoints = 0;
-
-        p.lastBreakdown = '';
-
-        p.lastWasTrial = false;
-
-      });
-
-    }
-
-    else if (action === 'CALCULATE_STAGE_2') {
-
-      if (gameState.phase !== 'STAGE_2') return;
-
-      const q = DECKS[gameState.deck].stage2[gameState.stage2Index];
-
-      const isTrial = Boolean(q.isTrial);
-
-      const clusters = [];
-
-      Object.values(gameState.players).forEach(p => {
-
-        p.lastPoints = 0;
-
-        p.lastWasTrial = isTrial;
-
-        if (!p.currentAnswer || typeof p.currentAnswer !== 'string') {
-
-          p.lastBreakdown = isTrial
-
-            ? 'Warm-up round complete! Real points begin on Question 1.'
-
-            : 'No answer submitted before the reveal.';
-
-          return;
-
-        }
-
-        p.lastBreakdown = isTrial
-
-          ? `Warm-up answer "${p.currentAnswer}" recorded! Real points begin on Question 1.`
-
-          : `Your answer "${p.currentAnswer}" didn't make the Top 5 board.`;
-
-        const clean = normalize(p.currentAnswer);
-
-        let match = clusters.find(c =>
-
-          similarity(c.text, clean) > 0.8 ||
-
-          (clean.length > 2 && c.text.includes(clean)) ||
-
-          (c.text.length > 2 && clean.includes(c.text))
-
-        );
-
-        if (match) {
-
-          match.count++;
-
-          match.players.push(p);
-
-        } else {
-
-          clusters.push({ text: clean, display: p.currentAnswer, count: 1, players: [p] });
-
-        }
-
-      });
-
-      clusters.sort((a, b) => b.count - a.count);
-
-      const top5 = clusters.slice(0, 5);
-
-      top5.forEach((c, rankIdx) => {
-
-        const pts = isTrial ? 0 : c.count * 10;
-
-        const others = c.count - 1;
-
-        c.players.forEach(p => {
-
-          p.score += pts;
-
-          p.lastPoints = pts;
-
-          if (isTrial) {
-
-            p.lastBreakdown = `#${rankIdx + 1} on the practice board ("${c.display}")! Zero points — real scoring starts on Question 1.`;
-
-          } else {
-
-            p.lastBreakdown = others > 0
-
-              ? `#${rankIdx + 1} on the board! Matched "${c.display}" with ${others} colleague${others === 1 ? '' : 's'}.`
-
-              : `#${rankIdx + 1} on the board! ("${c.display}")`;
-
-          }
-
-        });
-
-      });
-
-      gameState.clusters = top5;
-
-      gameState.phase = 'STAGE_2_REVEAL';
-
-    }
-
-    else if (action === 'SET_STAGE_3_QUESTION') {
-
-      gameState.stage3Index = payload.index;
-
-      if (gameState.finalists.length === 0) {
-
-        const sorted = Object.entries(gameState.players).sort((a, b) => b[1].score - a[1].score);
-
-        gameState.finalists = sorted.slice(0, 5).map(([id, p]) => ({
-
-          id,
-
-          name: p.name,
-
-          score: p.score,
-
-          answer: '',
-
-          locked: false,
-
-          votes: 0
-
-        }));
-
-      } else {
-
-        gameState.finalists.forEach(f => {
-
-          f.answer = '';
-
-          f.locked = false;
-
-          f.votes = 0;
-
-          if (gameState.players[f.id]) f.score = gameState.players[f.id].score;
-
-        });
-
-      }
-
-      const q = DECKS[gameState.deck].stage3[gameState.stage3Index];
-
-      const isTrial = Boolean(q && q.isTrial);
-
-      // Trial goes straight to crowd voting; Q1-Q3 let the 5 finalists submit short text first
-
-      gameState.phase = isTrial ? 'STAGE_3_VOTE' : 'STAGE_3_ANSWER';
-
-      Object.values(gameState.players).forEach(p => { p.locked = false; });
-
-    }
-
-    else if (action === 'OPEN_STAGE_3_VOTE') {
-
-      if (gameState.phase !== 'STAGE_3_ANSWER') return;
-
-      gameState.finalists.forEach(f => {
-
-        if (!f.answer || !f.answer.trim()) {
-
-          f.answer = '(Too busy celebrating — vote for me anyway!)';
-
-        }
-
-      });
-
-      gameState.phase = 'STAGE_3_VOTE';
-
-      Object.values(gameState.players).forEach(p => { p.locked = false; });
-
-    }
-
-    else if (action === 'SHOW_PODIUM') {
-
-      gameState.phase = 'PODIUM';
-
-    }
-
-    else if (action === 'KICK_PLAYER') {
-
-      const targetId = payload?.playerId;
-
-      if (targetId && gameState.players[targetId]) {
-
-        delete gameState.players[targetId];
-
-        gameState.finalists = gameState.finalists.filter(f => f.id !== targetId);
-
-        io.emit('player_kicked', { playerId: targetId });
-
-      }
-
-    }
-
-    scheduleBroadcast(true);
-
-  });
-
-  socket.on('submit_answer', (answer) => {
-
-    const pId = socket.playerId;
-
-    if (pId && gameState.players[pId]) {
-
-      gameState.players[pId].currentAnswer = answer;
-
-      gameState.players[pId].locked = true;
-
-      socket.emit('answer_locked');
-
-      scheduleBroadcast(false);
-
-    }
-
-  });
-
-  socket.on('submit_finalist_answer', (answer) => {
-
-    const pId = socket.playerId;
-
-    if (!pId || gameState.phase !== 'STAGE_3_ANSWER') return;
-
-    const f = gameState.finalists.find(x => x.id === pId);
-
-    if (f) {
-
-      f.answer = (answer || '').trim().slice(0, 80);
-
-      f.locked = true;
-
-      if (gameState.players[pId]) gameState.players[pId].locked = true;
-
-      socket.emit('answer_locked');
-
-      scheduleBroadcast(false);
-
-    }
-
-  });
-
-  socket.on('vote_finalist', (finalistId) => {
-
-    const pId = socket.playerId;
-
-    if (!pId || !gameState.players[pId] || gameState.phase !== 'STAGE_3_VOTE') return;
-
-    const totalPlayers = Object.keys(gameState.players).length;
-
-    if (pId === finalistId && totalPlayers > 1) return;
-
-    if (!gameState.players[pId].locked) {
-
-      const q = DECKS[gameState.deck].stage3[gameState.stage3Index];
-
-      const isTrial = Boolean(q && q.isTrial);
-
-      const f = gameState.finalists.find(x => x.id === finalistId);
-
-      if (f) {
-
-        f.votes = (f.votes || 0) + 1;
-
-        if (!isTrial && gameState.players[finalistId]) {
-
-          gameState.players[finalistId].score += 25;
-
-          f.score = gameState.players[finalistId].score;
-
-        }
-
-        gameState.players[pId].locked = true;
-
-        socket.emit('answer_locked');
-
-        scheduleBroadcast(false);
-
-      }
-
-    }
-
-  });
-
-  socket.on('disconnect', () => {});
-
-});
-
-app.get('/api/questions', (req, res) => {
-
-  res.json(loadQuestions());
-
-});
-
-const PORT = process.env.PORT || 3000;
-
-server.listen(PORT, () => console.log(`Accor Feud server running on port ${PORT}`));
+ 
