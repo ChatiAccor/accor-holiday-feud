@@ -24,9 +24,9 @@
 <div id="screen-lobby" class="space-y-4 text-center">
 <div class="text-4xl">🎄🛎️</div>
 <h1 class="text-2xl font-black text-amber-400">ACCOR HOLIDAY FEUD</h1>
-<p class="text-xs text-slate-400">Enter your unique name or meeting room pod:</p>
+<p class="text-xs text-slate-400">Enter your unique name</p>
 <div id="join-error-box" class="hidden p-3 rounded-xl bg-red-950/90 border border-red-500/60 text-red-200 text-xs font-semibold"></div>
-<input id="input-name" type="text" maxlength="20" placeholder="e.g. Sarah M. / Pullman London" class="w-full p-4 rounded-xl bg-slate-800 border border-slate-700 text-center font-bold text-lg focus:outline-none focus:border-amber-400" />
+<input id="input-name" type="text" maxlength="20" placeholder="E.g. Chati/ Reign Deer" class="w-full p-4 rounded-xl bg-slate-800 border border-slate-700 text-center font-bold text-lg focus:outline-none focus:border-amber-400" />
 <button onclick="joinGame()" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-black text-lg shadow-lg">JOIN GAME</button>
 </div>
 <!-- Screen: Waiting (Lobby Only) -->
@@ -69,8 +69,26 @@
 <input id="input-hivemind" type="text" placeholder="Type short answer..." class="w-full p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-center font-bold focus:outline-none focus:border-emerald-400" />
 <button onclick="submitHivemind()" class="w-full py-3.5 bg-emerald-600 font-black rounded-xl">SUBMIT</button>
 </div>
-<!-- Screen: Stage 3 (Finale Voting) -->
-<div id="screen-stage3" class="hidden flex-col gap-3">
+<!-- Screen: Stage 3 Answer (Top 5 Finalists Type 80-Char Response) -->
+<div id="screen-stage3-answer" class="hidden flex-col gap-3 text-center">
+<div>
+<span class="text-xs font-bold uppercase tracking-widest text-purple-400 bg-purple-950 border border-purple-700 px-3 py-1 rounded-full">👑 You Are A Finalist!</span>
+</div>
+<h3 id="s3-ans-prompt" class="text-base font-bold mt-1"></h3>
+<p class="text-xs text-slate-400">Write a funny 1-line answer (max 80 characters):</p>
+<input id="input-finalist-ans" type="text" maxlength="80" oninput="updateFinalistCharCount()" placeholder="Type your 1-line answer..." class="w-full p-3.5 rounded-xl bg-slate-800 border border-purple-500/60 text-center font-bold focus:outline-none focus:border-purple-400" />
+<div id="finalist-char-count" class="text-[11px] text-slate-400 font-mono">0 / 80</div>
+<button onclick="submitFinalistAnswer()" class="w-full py-3.5 bg-purple-600 hover:bg-purple-500 font-black rounded-xl shadow-lg">LOCK IN ANSWER</button>
+</div>
+<!-- Screen: Stage 3 Audience Waiting While Finalists Type -->
+<div id="screen-stage3-watch" class="hidden text-center space-y-4">
+<div class="text-5xl animate-pulse">✍️</div>
+<span class="text-xs font-bold uppercase tracking-widest text-purple-400">Round 3: Final Showdown</span>
+<h3 id="s3-watch-prompt" class="text-base font-bold text-slate-100"></h3>
+<p class="text-xs text-slate-400">Our Top 5 Finalists are typing their answers. Get ready to vote!</p>
+</div>
+<!-- Screen: Stage 3 (Finale Voting Ballot) -->
+<div id="screen-stage3-vote" class="hidden flex-col gap-3">
 <div class="text-center space-y-1">
 <div id="s3-mobile-trial" class="hidden inline-block px-3 py-0.5 rounded-full bg-sky-900/80 border border-sky-500/60 text-sky-300 text-[10px] font-black uppercase tracking-widest">
 
@@ -80,15 +98,15 @@
 <span class="text-xs font-bold uppercase tracking-widest text-purple-400">Round 3: Final Showdown</span>
 </div>
 <h3 id="s3-prompt" class="font-bold text-sm text-slate-200 mt-1"></h3>
-<p class="text-xs text-slate-400">Vote for your favorite finalist answer!</p>
+<p class="text-xs text-slate-400">Tap to cast your vote!</p>
 </div>
-<div id="finalist-options" class="space-y-2 mt-2"></div>
+<div id="finalist-options" class="space-y-2.5 mt-2"></div>
 </div>
 <!-- Screen: Locked -->
 <div id="screen-locked" class="hidden text-center space-y-3">
 <div class="text-4xl text-emerald-400">✓</div>
-<h3 class="text-lg font-bold">Answer Locked In!</h3>
-<p class="text-xs text-slate-400">Look up at the main screen for the reveal.</p>
+<h3 class="text-lg font-bold">Locked In!</h3>
+<p class="text-xs text-slate-400">Look up at the main screen.</p>
 </div>
 <!-- Screen: Round Result / Points Earned -->
 <div id="screen-result" class="hidden text-center space-y-4">
@@ -137,7 +155,7 @@
 
     let lastRenderedS2 = '';
 
-    let lastRenderedS3 = '';
+    let lastRenderedS3Ans = '';
 
     let localLockedKey = '';
 
@@ -249,7 +267,15 @@
 
     function showScreen(id) {
 
-      ['screen-lobby', 'screen-waiting', 'screen-stage1', 'screen-stage2', 'screen-stage3', 'screen-locked', 'screen-result', 'screen-podium'].forEach(s => {
+      [
+
+        'screen-lobby', 'screen-waiting', 'screen-stage1', 'screen-stage2',
+
+        'screen-stage3-answer', 'screen-stage3-watch', 'screen-stage3-vote',
+
+        'screen-locked', 'screen-result', 'screen-podium'
+
+      ].forEach(s => {
 
         document.getElementById(s).classList.add('hidden');
 
@@ -259,7 +285,7 @@
 
       document.getElementById(id).classList.remove('hidden');
 
-      if (['screen-stage1', 'screen-stage2', 'screen-stage3'].includes(id)) {
+      if (['screen-stage1', 'screen-stage2', 'screen-stage3-answer', 'screen-stage3-vote'].includes(id)) {
 
         document.getElementById(id).classList.add('flex');
 
@@ -311,7 +337,9 @@
 
       const roundKey = getActiveRoundKey(state);
 
-      if ((me.locked || localLockedKey === roundKey) && ['STAGE_1', 'STAGE_2', 'STAGE_3'].includes(state.phase)) {
+      const activeInputPhases = ['STAGE_1', 'STAGE_2', 'STAGE_3_ANSWER', 'STAGE_3_VOTE'];
+
+      if ((me.locked || localLockedKey === roundKey) && activeInputPhases.includes(state.phase)) {
 
         showScreen('screen-locked');
 
@@ -325,7 +353,9 @@
 
       else if (state.phase === 'STAGE_2') renderStage2(state, roundKey);
 
-      else if (state.phase === 'STAGE_3') renderStage3(state, roundKey);
+      else if (state.phase === 'STAGE_3_ANSWER') renderStage3Answer(state, roundKey);
+
+      else if (state.phase === 'STAGE_3_VOTE') renderStage3Vote(state, roundKey, totalPlayers);
 
       else if (state.phase === 'STAGE_1_REVEAL' || state.phase === 'STAGE_2_REVEAL') {
 
@@ -561,15 +591,75 @@
 
     }
 
-    function renderStage3(state, roundKey) {
+    function renderStage3Answer(state, roundKey) {
 
       const q = getQuestion(state.deck, 'stage3', state.stage3Index);
 
       if (!q) return;
 
-      lastRenderedS3 = `${state.deck}_${state.stage3Index}`;
+      const isFinalist = state.finalists.some(f => f.id === myPlayerId);
 
-      showScreen('screen-stage3');
+      if (!isFinalist) {
+
+        showScreen('screen-stage3-watch');
+
+        document.getElementById('s3-watch-prompt').innerText = q.prompt;
+
+        return;
+
+      }
+
+      const key = `${state.deck}_${state.stage3Index}`;
+
+      if (lastRenderedS3Ans !== key) {
+
+        lastRenderedS3Ans = key;
+
+        document.getElementById('input-finalist-ans').value = '';
+
+        updateFinalistCharCount();
+
+      }
+
+      showScreen('screen-stage3-answer');
+
+      document.getElementById('s3-ans-prompt').innerText = q.prompt;
+
+      document.getElementById('input-finalist-ans').dataset.roundKey = roundKey;
+
+    }
+
+    function updateFinalistCharCount() {
+
+      const val = document.getElementById('input-finalist-ans').value;
+
+      document.getElementById('finalist-char-count').innerText = `${val.length} / 80`;
+
+    }
+
+    function submitFinalistAnswer() {
+
+      const input = document.getElementById('input-finalist-ans');
+
+      const val = input.value.trim();
+
+      if (!val) return;
+
+      localLockedKey = input.dataset.roundKey || '';
+
+      socket.emit('submit_finalist_answer', val);
+
+      showScreen('screen-locked');
+
+    }
+
+    function renderStage3Vote(state, roundKey, totalPlayers) {
+
+      const q = getQuestion(state.deck, 'stage3', state.stage3Index);
+
+      if (!q) return;
+
+      showScreen('screen-stage3-vote');
 
       document.getElementById('s3-mobile-trial').classList.toggle('hidden', !q.isTrial);
 
@@ -581,21 +671,54 @@
 
       state.finalists.forEach(f => {
 
+        const isSelf = f.id === myPlayerId && totalPlayers > 1;
+
         const btn = document.createElement('button');
 
-        btn.className = 'w-full p-3 rounded-xl bg-slate-800 border border-slate-700 font-bold flex justify-between items-center text-sm';
+        btn.disabled = isSelf;
 
-        btn.innerHTML = `<span>${f.name}</span> <span class="text-xs bg-amber-500/20 text-amber-300 px-2 py-1 rounded">Vote</span>`;
+        btn.className = isSelf
 
-        btn.onclick = () => {
+          ? 'w-full p-3.5 rounded-xl bg-slate-800/50 border border-slate-800 text-left opacity-60 cursor-not-allowed'
 
-          localLockedKey = roundKey;
+          : 'w-full p-3.5 rounded-xl bg-slate-800 hover:bg-slate-750 border border-purple-500/40 text-left flex justify-between items-center gap-3 active:bg-slate-700';
 
-          socket.emit('vote_finalist', f.id);
+        const answerBlock = f.answer
 
-          showScreen('screen-locked');
+          ? `<div class="text-white font-bold text-sm mt-1">"${f.answer}"</div>`
 
-        };
+          : '';
+
+        const rightTag = isSelf
+
+          ? `<span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-1 rounded shrink-0">Your Entry</span>`
+
+          : `<span class="text-xs bg-amber-500/20 text-amber-300 font-bold px-2.5 py-1 rounded shrink-0">Vote</span>`;
+
+        btn.innerHTML = `
+<div>
+<div class="text-xs font-bold text-purple-300">${f.name}</div>
+
+            ${answerBlock}
+</div>
+
+          ${rightTag}
+
+        `;
+
+        if (!isSelf) {
+
+          btn.onclick = () => {
+
+            localLockedKey = roundKey;
+
+            socket.emit('vote_finalist', f.id);
+
+            showScreen('screen-locked');
+
+          };
+
+        }
 
         box.appendChild(btn);
 
