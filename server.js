@@ -34,6 +34,8 @@ function loadQuestions() {
 
 let DECKS = loadQuestions();
 
+let ballotOwnerMap = {};
+
 let gameState = {
 
   phase: 'LOBBY',
@@ -50,11 +52,13 @@ let gameState = {
 
   clusters: [],
 
-  finalists: []
+  finalists: [],
+
+  stage3Ballots: [],
+
+  stage3Results: []
 
 };
-
-// Throttled broadcast for 180+ concurrent users
 
 let broadcastTimer = null;
 
@@ -87,6 +91,22 @@ function scheduleBroadcast(immediate = false) {
     }, 250);
 
   }
+
+}
+
+function shuffleArray(arr) {
+
+  const copy = [...arr];
+
+  for (let i = copy.length - 1; i > 0; i--) {
+
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+
+  }
+
+  return copy;
 
 }
 
@@ -194,6 +214,8 @@ io.on('connection', (socket) => {
 
         currentAnswer: null,
 
+        votedBallotId: null,
+
         lastPoints: 0,
 
         lastBreakdown: '',
@@ -248,6 +270,12 @@ io.on('connection', (socket) => {
 
       gameState.finalists = [];
 
+      gameState.stage3Ballots = [];
+
+      gameState.stage3Results = [];
+
+      ballotOwnerMap = {};
+
       Object.values(gameState.players).forEach(p => {
 
         p.score = 0;
@@ -255,6 +283,8 @@ io.on('connection', (socket) => {
         p.locked = false;
 
         p.currentAnswer = null;
+
+        p.votedBallotId = null;
 
         p.lastPoints = 0;
 
@@ -490,6 +520,12 @@ io.on('connection', (socket) => {
 
       gameState.stage3Index = payload.index;
 
+      gameState.stage3Ballots = [];
+
+      gameState.stage3Results = [];
+
+      ballotOwnerMap = {};
+
       if (gameState.finalists.length === 0) {
 
         const sorted = Object.entries(gameState.players).sort((a, b) => b[1].score - a[1].score);
@@ -530,11 +566,21 @@ io.on('connection', (socket) => {
 
       const isTrial = Boolean(q && q.isTrial);
 
-      // Trial goes straight to crowd voting; Q1-Q3 let the 5 finalists submit short text first
-
       gameState.phase = isTrial ? 'STAGE_3_VOTE' : 'STAGE_3_ANSWER';
 
-      Object.values(gameState.players).forEach(p => { p.locked = false; });
+      Object.values(gameState.players).forEach(p => {
+
+        p.locked = false;
+
+        p.votedBallotId = null;
+
+        p.lastPoints = 0;
+
+        p.lastBreakdown = '';
+
+        p.lastWasTrial = isTrial;
+
+      });
 
     }
 
@@ -550,11 +596,121 @@ io.on('connection', (socket) => {
 
         }
 
+        f.votes = 0;
+
+      });
+
+      const shuffled = shuffleArray(gameState.finalists.map(f => ({
+
+        finalistId: f.id,
+
+        answer: f.answer
+
+      })));
+
+      ballotOwnerMap = {};
+
+      gameState.stage3Ballots = shuffled.map((item, idx) => {
+
+        const ballotId = `b_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+
+        ballotOwnerMap[ballotId] = item.finalistId;
+
+        return {
+
+          ballotId,
+
+          label: `Answer #${idx + 1}`,
+
+          answer: item.answer,
+
+          votes: 0
+
+        };
+
       });
 
       gameState.phase = 'STAGE_3_VOTE';
 
-      Object.values(gameState.players).forEach(p => { p.locked = false; });
+      Object.values(gameState.players).forEach(p => {
+
+        p.locked = false;
+
+        p.votedBallotId = null;
+
+        p.lastPoints = 0;
+
+        p.lastBreakdown = '';
+
+        p.lastWasTrial = false;
+
+      });
+
+    }
+
+    else if (action === 'REVEAL_STAGE_3') {
+
+      if (gameState.phase !== 'STAGE_3_VOTE') return;
+
+      const results = gameState.stage3Ballots.map(b => {
+
+        const ownerId = ballotOwnerMap[b.ballotId];
+
+        const owner = gameState.finalists.find(f => f.id === ownerId) || gameState.players[ownerId];
+
+        return {
+
+          ballotId: b.ballotId,
+
+          label: b.label,
+
+          answer: b.answer,
+
+          votes: b.votes,
+
+          authorId: ownerId,
+
+          authorName: owner ? owner.name : 'Finalist',
+
+          pointsEarned: b.votes * 25
+
+        };
+
+      });
+
+      results.sort((a, b) => b.votes - a.votes);
+
+      gameState.stage3Results = results;
+
+      Object.values(gameState.players).forEach(p => {
+
+        p.lastWasTrial = false;
+
+        const finalistEntry = results.find(r => r.authorId === p.id);
+
+        if (finalistEntry) {
+
+          p.lastPoints = finalistEntry.pointsEarned;
+
+          p.lastBreakdown = `Your answer "${finalistEntry.answer}" won ${finalistEntry.votes} vote${finalistEntry.votes === 1 ? '' : 's'} (+${finalistEntry.pointsEarned} pts)!`;
+
+        } else {
+
+          p.lastPoints = 0;
+
+          const votedFor = results.find(r => r.ballotId === p.votedBallotId);
+
+          p.lastBreakdown = votedFor
+
+            ? `You voted for "${votedFor.answer}" — written by ${votedFor.authorName}!`
+
+            : 'No vote cast before the reveal.';
+
+        }
+
+      });
+
+      gameState.phase = 'STAGE_3_REVEAL';
 
     }
 
@@ -626,35 +782,77 @@ io.on('connection', (socket) => {
 
   });
 
-  socket.on('vote_finalist', (finalistId) => {
+  socket.on('vote_finalist', (targetId) => {
 
     const pId = socket.playerId;
 
     if (!pId || !gameState.players[pId] || gameState.phase !== 'STAGE_3_VOTE') return;
 
+    if (gameState.players[pId].locked) return;
+
+    const q = DECKS[gameState.deck].stage3[gameState.stage3Index];
+
+    const isTrial = Boolean(q && q.isTrial);
+
     const totalPlayers = Object.keys(gameState.players).length;
 
-    if (pId === finalistId && totalPlayers > 1) return;
+    if (isTrial) {
 
-    if (!gameState.players[pId].locked) {
+      if (pId === targetId && totalPlayers > 1) {
 
-      const q = DECKS[gameState.deck].stage3[gameState.stage3Index];
+        socket.emit('vote_error', "You can't vote for yourself! Pick another finalist.");
 
-      const isTrial = Boolean(q && q.isTrial);
+        return;
 
-      const f = gameState.finalists.find(x => x.id === finalistId);
+      }
+
+      const f = gameState.finalists.find(x => x.id === targetId);
 
       if (f) {
 
         f.votes = (f.votes || 0) + 1;
 
-        if (!isTrial && gameState.players[finalistId]) {
+        gameState.players[pId].locked = true;
 
-          gameState.players[finalistId].score += 25;
+        socket.emit('answer_locked');
 
-          f.score = gameState.players[finalistId].score;
+        scheduleBroadcast(false);
+
+      }
+
+    } else {
+
+      const ownerId = ballotOwnerMap[targetId];
+
+      if (!ownerId) return;
+
+      if (pId === ownerId && totalPlayers > 1) {
+
+        socket.emit('vote_error', "That's your own answer! Vote for one of the other answers.");
+
+        return;
+
+      }
+
+      const ballot = gameState.stage3Ballots.find(b => b.ballotId === targetId);
+
+      const finalist = gameState.finalists.find(f => f.id === ownerId);
+
+      if (ballot) {
+
+        ballot.votes += 1;
+
+        if (finalist) finalist.votes = (finalist.votes || 0) + 1;
+
+        if (gameState.players[ownerId]) {
+
+          gameState.players[ownerId].score += 25;
+
+          if (finalist) finalist.score = gameState.players[ownerId].score;
 
         }
+
+        gameState.players[pId].votedBallotId = targetId;
 
         gameState.players[pId].locked = true;
 
