@@ -62,7 +62,7 @@ let gameState = {
 
 };
 
-// Throttled broadcast for 180+ concurrent users
+// Throttled broadcast for concurrent users
 
 let broadcastTimer = null;
 
@@ -297,6 +297,34 @@ io.on('connection', (socket) => {
         p.lastWasTrial = false;
 
       });
+
+    }
+
+    else if (action === 'AWARD_BONUS') {
+
+      const targetId = payload?.playerId;
+
+      const allowedBonuses = [25, 50, 75, 100];
+
+      const pts = allowedBonuses.includes(Number(payload?.points)) ? Number(payload.points) : 25;
+
+      if (targetId && gameState.players[targetId]) {
+
+        const p = gameState.players[targetId];
+
+        p.score += pts;
+
+        p.lastPoints = pts;
+
+        p.lastWasTrial = false;
+
+        p.lastBreakdown = `🎅 Santa's Bonus! You were awarded +${pts} bonus points!`;
+
+        const finalist = gameState.finalists.find(f => f.id === targetId);
+
+        if (finalist) finalist.score = p.score;
+
+      }
 
     }
 
@@ -603,8 +631,6 @@ io.on('connection', (socket) => {
         f.votes = 0;
 
       });
-
-      // Shuffle answers and strip author names/IDs so voting is completely blind
 
       const shuffled = shuffleArray(gameState.finalists.map(f => ({
 
