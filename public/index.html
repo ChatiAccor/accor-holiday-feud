@@ -87,7 +87,7 @@
 <h3 id="s3-watch-prompt" class="text-base font-bold text-slate-100"></h3>
 <p class="text-xs text-slate-400">Our Top 5 Finalists are typing their answers. Get ready to vote!</p>
 </div>
-<!-- Screen: Stage 3 (Finale Voting Ballot) -->
+<!-- Screen: Stage 3 (Blind Finale Voting Ballot) -->
 <div id="screen-stage3-vote" class="hidden flex-col gap-3">
 <div class="text-center space-y-1">
 <div id="s3-mobile-trial" class="hidden inline-block px-3 py-0.5 rounded-full bg-sky-900/80 border border-sky-500/60 text-sky-300 text-[10px] font-black uppercase tracking-widest">
@@ -98,8 +98,9 @@
 <span class="text-xs font-bold uppercase tracking-widest text-purple-400">Round 3: Final Showdown</span>
 </div>
 <h3 id="s3-prompt" class="font-bold text-sm text-slate-200 mt-1"></h3>
-<p class="text-xs text-slate-400">Tap to cast your vote!</p>
+<p id="s3-vote-subtitle" class="text-xs text-slate-400">Answers are anonymous — vote for your favorite!</p>
 </div>
+<div id="vote-error-box" class="hidden p-2.5 rounded-xl bg-red-950/90 border border-red-500/60 text-red-200 text-xs font-semibold text-center"></div>
 <div id="finalist-options" class="space-y-2.5 mt-2"></div>
 </div>
 <!-- Screen: Locked -->
@@ -214,6 +215,20 @@
       savedName = player.name;
 
       document.getElementById('player-display').innerText = player.name;
+
+    });
+
+    socket.on('vote_error', (msg) => {
+
+      localLockedKey = '';
+
+      const errBox = document.getElementById('vote-error-box');
+
+      errBox.innerText = msg;
+
+      errBox.classList.remove('hidden');
+
+      showScreen('screen-stage3-vote');
 
     });
 
@@ -357,9 +372,9 @@
 
       else if (state.phase === 'STAGE_3_VOTE') renderStage3Vote(state, roundKey, totalPlayers);
 
-      else if (state.phase === 'STAGE_1_REVEAL' || state.phase === 'STAGE_2_REVEAL') {
+      else if (['STAGE_1_REVEAL', 'STAGE_2_REVEAL', 'STAGE_3_REVEAL'].includes(state.phase)) {
 
-        renderResult(me, myRank, totalPlayers);
+        renderResult(me, myRank, totalPlayers, state.phase === 'STAGE_3_REVEAL');
 
       }
 
@@ -371,7 +386,7 @@
 
     });
 
-    function renderResult(me, rank, total) {
+    function renderResult(me, rank, total, isStage3Reveal = false) {
 
       showScreen('screen-result');
 
@@ -395,7 +410,15 @@
 
         badge.className = 'inline-block px-5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-black text-3xl';
 
-        title.innerText = earned >= 60 ? 'Awesome Round!' : 'Points Scored!';
+        title.innerText = earned >= 50 ? 'Awesome Round!' : 'Points Scored!';
+
+      } else if (isStage3Reveal) {
+
+        badge.innerText = 'AUTHORS REVEALED';
+
+        badge.className = 'inline-block px-5 py-2 rounded-2xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-black text-xl';
+
+        title.innerText = 'Vote Cast!';
 
       } else {
 
@@ -659,70 +682,100 @@
 
       if (!q) return;
 
+      const isTrial = Boolean(q.isTrial);
+
+      document.getElementById('vote-error-box').classList.add('hidden');
+
       showScreen('screen-stage3-vote');
 
-      document.getElementById('s3-mobile-trial').classList.toggle('hidden', !q.isTrial);
+      document.getElementById('s3-mobile-trial').classList.toggle('hidden', !isTrial);
 
       document.getElementById('s3-prompt').innerText = q.prompt;
+
+      document.getElementById('s3-vote-subtitle').innerText = isTrial
+
+        ? 'Tap to cast your practice vote!'
+
+        : 'Answers are anonymous — vote for your favorite!';
 
       const box = document.getElementById('finalist-options');
 
       box.innerHTML = '';
 
-      state.finalists.forEach(f => {
+      if (isTrial) {
 
-        const isSelf = f.id === myPlayerId && totalPlayers > 1;
+        state.finalists.forEach(f => {
 
-        const btn = document.createElement('button');
+          const isSelf = f.id === myPlayerId && totalPlayers > 1;
 
-        btn.disabled = isSelf;
+          const btn = document.createElement('button');
 
-        btn.className = isSelf
+          btn.disabled = isSelf;
 
-          ? 'w-full p-3.5 rounded-xl bg-slate-800/50 border border-slate-800 text-left opacity-60 cursor-not-allowed'
+          btn.className = isSelf
 
-          : 'w-full p-3.5 rounded-xl bg-slate-800 hover:bg-slate-750 border border-purple-500/40 text-left flex justify-between items-center gap-3 active:bg-slate-700';
+            ? 'w-full p-3.5 rounded-xl bg-slate-800/50 border border-slate-800 text-left opacity-60 cursor-not-allowed'
 
-        const answerBlock = f.answer
+            : 'w-full p-3.5 rounded-xl bg-slate-800 hover:bg-slate-750 border border-purple-500/40 text-left flex justify-between items-center gap-3 active:bg-slate-700';
 
-          ? `<div class="text-white font-bold text-sm mt-1">"${f.answer}"</div>`
+          const rightTag = isSelf
 
-          : '';
+            ? `<span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-1 rounded shrink-0">You</span>`
 
-        const rightTag = isSelf
+            : `<span class="text-xs bg-amber-500/20 text-amber-300 font-bold px-2.5 py-1 rounded shrink-0">Vote</span>`;
 
-          ? `<span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-1 rounded shrink-0">Your Entry</span>`
+          btn.innerHTML = `<div class="text-sm font-bold text-purple-200">${f.name}</div>${rightTag}`;
 
-          : `<span class="text-xs bg-amber-500/20 text-amber-300 font-bold px-2.5 py-1 rounded shrink-0">Vote</span>`;
+          if (!isSelf) {
 
-        btn.innerHTML = `
+            btn.onclick = () => {
+
+              localLockedKey = roundKey;
+
+              socket.emit('vote_finalist', f.id);
+
+              showScreen('screen-locked');
+
+            };
+
+          }
+
+          box.appendChild(btn);
+
+        });
+
+      } else {
+
+        (state.stage3Ballots || []).forEach(b => {
+
+          const btn = document.createElement('button');
+
+          btn.className = 'w-full p-3.5 rounded-xl bg-slate-800 hover:bg-slate-750 border border-purple-500/40 text-left flex justify-between items-center gap-3 active:bg-slate-700';
+
+          btn.innerHTML = `
 <div>
-<div class="text-xs font-bold text-purple-300">${f.name}</div>
-
-            ${answerBlock}
+<div class="text-[11px] font-extrabold text-purple-300 uppercase tracking-wider">${b.label}</div>
+<div class="text-white font-bold text-sm mt-1">"${b.answer}"</div>
 </div>
+<span class="text-xs bg-amber-500/20 text-amber-300 font-bold px-2.5 py-1 rounded shrink-0">Vote</span>
 
-          ${rightTag}
-
-        `;
-
-        if (!isSelf) {
+          `;
 
           btn.onclick = () => {
 
             localLockedKey = roundKey;
 
-            socket.emit('vote_finalist', f.id);
+            socket.emit('vote_finalist', b.ballotId);
 
             showScreen('screen-locked');
 
           };
 
-        }
+          box.appendChild(btn);
 
-        box.appendChild(btn);
+        });
 
-      });
+      }
 
     }
 </script>
