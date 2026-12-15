@@ -21,7 +21,6 @@
       color: #ffffff;
     }
 
-    /* Locked Side-by-Side Stage + Right Leaderboard across all laptop zoom levels */
     .host-layout {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 290px;
@@ -159,7 +158,7 @@
         <button id="btn-s2-reveal" onclick="revealS2()" class="lockable-ctrl ml-1 px-2 py-0.5 bg-emerald-700 hover:bg-emerald-600 rounded text-xs font-black transition">Reveal</button>
       </div>
 
-      <!-- Round 3 (Trial + 3 Scored) -->
+      <!-- Round 3 (Trial + 3 Scored with Blind Voting + Reveal) -->
       <div class="flex items-center bg-purple-950/80 border border-purple-800 rounded-lg px-2 py-1">
         <span class="text-xs font-bold text-purple-300 mr-1">Finale:</span>
         <button id="btn-s3-prev" onclick="stepS3(-1)" class="lockable-ctrl px-1 text-xs font-bold text-purple-200 hover:text-white transition">◀</button>
@@ -167,6 +166,7 @@
         <button id="btn-s3-next" onclick="stepS3(1)" class="lockable-ctrl px-1.5 py-0.5 text-xs font-bold text-purple-200 hover:text-white transition">▶</button>
         <button id="btn-s3-start" onclick="startS3()" class="lockable-ctrl ml-1 px-2 py-0.5 bg-purple-600 hover:bg-purple-500 rounded text-xs font-bold transition">Start</button>
         <button id="btn-s3-vote" onclick="openS3Vote()" class="lockable-ctrl ml-1 px-2 py-0.5 bg-purple-800 hover:bg-purple-700 rounded text-xs font-black transition">Open Voting</button>
+        <button id="btn-s3-reveal" onclick="revealS3()" class="lockable-ctrl ml-1 px-2 py-0.5 bg-purple-700 hover:bg-purple-600 rounded text-xs font-black transition">Reveal</button>
       </div>
     </div>
 
@@ -224,7 +224,7 @@
           <h2 class="text-3xl font-black text-white tracking-tight text-center">SCAN TO JOIN THE FEUD</h2>
           <div id="qrcode" class="p-3 bg-white rounded-2xl inline-flex items-center justify-center shadow-[0_0_50px_rgba(251,191,36,0.25)]"></div>
           <p class="text-slate-400 text-sm font-semibold text-center">
-            Or visit <a href="https://www.chaitanyasoni.com/christmaswithchati" target="_blank" class="text-amber-300 font-mono text-base underline hover:text-amber-200">www.chaitanyasoni.com/christmaswithchati</a>
+            Or visit <a href="https://ddec1-0-en-ctp.trendmicro.com:443/wis/clicktime/v1/query?url=https%3a%2f%2fwww.chaitanyasoni.com%2fchristmaswithchati%22&umid=32b5c425-e44a-42f9-9a65-288f5f027c61&rct=1797330088&auth=425f1f34671f589a3c09af172bfc11942b97c2dc-2cdcc3e3a9afbb5d9c410194cc3e390b87b927c4 target="_blank" class="text-amber-300 font-mono text-base underline hover:text-amber-200">https://cas5-0-urlprotect.trendmicro.com:443/wis/clicktime/v1/query?url=www.chaitanyasoni.com%2fchristmaswithchati%3c%2fa%3e&umid=21835390-685e-43db-bdee-a479017dfab1&rct=1797330198&auth=336d2bf5f25ce26e4bd692322c4ddd186ad1aec1-d8261d4d1a06efb889585b3f7c750767c9e40d47
           </p>
         </div>
 
@@ -267,7 +267,7 @@
           </div>
 
           <div class="podium-grid">
-            <!-- 2nd Place (Left Step — Reveals Second) -->
+            <!-- 2nd Place -->
             <div id="podium-step-2" class="podium-step-hidden bg-slate-800/95 border border-slate-500 rounded-t-2xl p-3 h-36 flex flex-col justify-between items-center text-center shadow-lg">
               <div class="text-xs font-black uppercase tracking-widest text-slate-300">2nd Place</div>
               <div class="text-2xl">🥈</div>
@@ -275,7 +275,7 @@
               <div id="podium-2-score" class="text-xs font-mono font-bold text-amber-300">0 pts</div>
             </div>
 
-            <!-- 1st Place (Center Step — Reveals Last) -->
+            <!-- 1st Place -->
             <div id="podium-step-1" class="podium-step-hidden bg-gradient-to-b from-amber-500/35 to-amber-900/40 border-2 border-amber-400 rounded-t-2xl p-3 h-48 flex flex-col justify-between items-center text-center shadow-[0_0_40px_rgba(251,191,36,0.35)]">
               <div class="text-xs font-black uppercase tracking-widest text-amber-300">1st Place</div>
               <div class="text-3xl animate-bounce">👑</div>
@@ -283,7 +283,7 @@
               <div id="podium-1-score" class="text-sm font-mono font-black text-white">0 pts</div>
             </div>
 
-            <!-- 3rd Place (Right Step — Reveals First) -->
+            <!-- 3rd Place -->
             <div id="podium-step-3" class="podium-step-hidden bg-slate-800/95 border border-amber-700/80 rounded-t-2xl p-3 h-28 flex flex-col justify-between items-center text-center shadow-lg">
               <div class="text-xs font-black uppercase tracking-widest text-amber-400/90">3rd Place</div>
               <div class="text-xl">🥉</div>
@@ -310,17 +310,16 @@
   </main>
 
   <script>
-    // --- 100% SELF-CONTAINED ZERO-DEPENDENCY QR CODE GENERATOR (Version 4-L, 33x33) ---
+    // --- 100% SELF-CONTAINED ZERO-DEPENDENCY QR CODE GENERATOR ---
     function renderBuiltInQR(containerId, text, pixelSize = 195) {
       const container = document.getElementById(containerId);
       if (!container) return;
 
-      const size = 33; // QR Version 4 (33x33 modules, holds up to 78 bytes in Byte mode, ECC L)
+      const size = 33;
       const totalCodewords = 100;
       const dataCodewords = 80;
       const eccCount = 20;
 
-      // GF(256) tables (primitive poly 0x11D)
       const exp = new Uint8Array(512);
       const log = new Uint8Array(256);
       let x = 1;
@@ -336,7 +335,6 @@
         return a === 0 || b === 0 ? 0 : exp[log[a] + log[b]];
       }
 
-      // Reed-Solomon generator polynomial of degree 20
       let gen = [1];
       for (let i = 0; i < eccCount; i++) {
         const next = new Array(gen.length + 1).fill(0);
@@ -348,17 +346,16 @@
         gen = next;
       }
 
-      // Encode text in Byte mode
       const bytes = Array.from(new TextEncoder().encode(text)).slice(0, 76);
       const bits = [];
       const pushBits = (val, len) => {
         for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
       };
 
-      pushBits(0b0100, 4); // Byte mode indicator
-      pushBits(bytes.length, 8); // Character count
+      pushBits(0b0100, 4);
+      pushBits(bytes.length, 8);
       bytes.forEach(b => pushBits(b, 8));
-      pushBits(0, 4); // Terminator
+      pushBits(0, 4);
       while (bits.length % 8 !== 0) bits.push(0);
 
       const data = new Uint8Array(dataCodewords);
@@ -375,7 +372,6 @@
         pIdx++;
       }
 
-      // Compute Reed-Solomon ECC bytes
       const rem = new Uint8Array(eccCount);
       for (let i = 0; i < dataCodewords; i++) {
         const factor = data[i] ^ rem[0];
@@ -390,7 +386,6 @@
       codewords.set(data, 0);
       codewords.set(rem, dataCodewords);
 
-      // Build QR matrix (-1 = empty, 0 = light, 1 = dark)
       const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
       const reserved = Array.from({ length: size }, () => new Uint8Array(size));
 
@@ -415,7 +410,6 @@
       placeFinder(0, size - 7);
       placeFinder(size - 7, 0);
 
-      // Version 4 alignment pattern at (26, 26)
       for (let r = -2; r <= 2; r++) {
         for (let c = -2; c <= 2; c++) {
           const dark = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
@@ -423,13 +417,11 @@
         }
       }
 
-      // Timing patterns
       for (let i = 8; i < size - 8; i++) {
         setModule(6, i, i % 2 === 0, true);
         setModule(i, 6, i % 2 === 0, true);
       }
 
-      // Dark module & reserve format info areas
       setModule(size - 8, 8, 1, true);
       for (let i = 0; i < 9; i++) {
         if (!reserved[8][i]) setModule(8, i, 0, true);
@@ -440,7 +432,6 @@
         if (i < 7) setModule(size - 1 - i, 8, 0, true);
       }
 
-      // Zig-zag bit placement with Mask 0 ((r + c) % 2 === 0)
       let bitIdx = 0;
       const totalBits = totalCodewords * 8;
       let upward = true;
@@ -464,7 +455,6 @@
         upward = !upward;
       }
 
-      // Format info for ECC Level L + Mask 0 = 0x77C4 (15 bits)
       const fmt = 0x77c4;
       const fmtCoords1 = [
         [8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],
@@ -480,7 +470,6 @@
         grid[fmtCoords2[i][0]][fmtCoords2[i][1]] = bit;
       }
 
-      // Draw crisp SVG with quiet zone
       const quiet = 2;
       const full = size + quiet * 2;
       let rects = '';
@@ -494,7 +483,7 @@
       container.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full} ${full}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges"><rect width="${full}" height="${full}" fill="#fff"/>${rects}</svg>`;
     }
 
-    renderBuiltInQR("qrcode", "https://www.chaitanyasoni.com/christmaswithchati", 195);
+    renderBuiltInQR("qrcode", "https://ddec1-0-en-ctp.trendmicro.com:443/wis/clicktime/v1/query?url=https%3a%2f%2fwww.chaitanyasoni.com%2fchristmaswithchati%22&umid=32b5c425-e44a-42f9-9a65-288f5f027c61&rct=1797330088&auth=425f1f34671f589a3c09af172bfc11942b97c2dc-2cdcc3e3a9afbb5d9c410194cc3e390b87b927c4, 195);
 
     // --- SOCKET & GAME STATE ---
     const socket = io();
@@ -553,7 +542,6 @@
       }
     }
 
-    // Always announces 3rd -> 2nd -> 1st
     function announceTop3(isFinalPodium = false) {
       const sorted = Object.values(currentPlayers).sort((a, b) => b.score - a.score);
       if (sorted.length === 0) {
@@ -585,6 +573,7 @@
       const r1Reveal = document.getElementById('btn-s1-reveal');
       const r2Reveal = document.getElementById('btn-s2-reveal');
       const r3Vote = document.getElementById('btn-s3-vote');
+      const r3Reveal = document.getElementById('btn-s3-reveal');
 
       clearAllShine();
 
@@ -618,6 +607,16 @@
         r3Vote.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
         r3Vote.classList.add('btn-next-shine');
       }
+      else if (phase === 'STAGE_3_VOTE' && s3Idx > 0) {
+        steppedReadyBtn = null;
+        allLockable.forEach(el => {
+          el.disabled = true;
+          el.classList.add('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+        });
+        r3Reveal.disabled = false;
+        r3Reveal.classList.remove('opacity-25', 'pointer-events-none', 'cursor-not-allowed');
+        r3Reveal.classList.add('btn-next-shine');
+      }
       else {
         allLockable.forEach(el => {
           el.disabled = false;
@@ -644,7 +643,10 @@
             document.getElementById('btn-s3-start').classList.add('btn-next-shine');
           }
         }
-        else if (phase === 'STAGE_3_VOTE') {
+        else if (phase === 'STAGE_3_VOTE' && s3Idx === 0) {
+          document.getElementById('btn-s3-next').classList.add('btn-next-shine');
+        }
+        else if (phase === 'STAGE_3_REVEAL') {
           if (s3Idx < 3) {
             document.getElementById('btn-s3-next').classList.add('btn-next-shine');
           } else {
@@ -834,8 +836,12 @@
       startTimer(30);
       playRevealDing();
     }
+    function revealS3() {
+      stopTimer();
+      sendAction('REVEAL_STAGE_3');
+      playRevealDing();
+    }
 
-    // Sequential 3 -> 2 -> 1 Podium & Voice Reveal
     function runPodiumRevealSequence() {
       podiumTimers.forEach(t => clearTimeout(t));
       podiumTimers = [];
@@ -923,7 +929,6 @@
         telemetryEl.classList.add('hidden');
       }
 
-      // Render Right-Sidebar Leaderboard
       const lb = document.getElementById('leaderboard');
       lb.innerHTML = '';
       list.forEach((p, idx) => {
@@ -1007,42 +1012,78 @@
           }
         }
       }
-      else if (state.phase === 'STAGE_3_ANSWER' || state.phase === 'STAGE_3_VOTE') {
+      else if (['STAGE_3_ANSWER', 'STAGE_3_VOTE', 'STAGE_3_REVEAL'].includes(state.phase)) {
         document.getElementById('view-stage3').classList.remove('hidden');
         if (cachedQuestions) {
           const deck = cachedQuestions[state.deck] || cachedQuestions['day1'];
           const q = deck.stage3[state.stage3Index];
-          document.getElementById('s3-trial-badge').classList.toggle('hidden', !q.isTrial);
+          const isTrial = Boolean(q && q.isTrial);
+          document.getElementById('s3-trial-badge').classList.toggle('hidden', !isTrial);
           document.getElementById('s3-active-prompt').innerText = q.prompt;
-          document.getElementById('s3-sub-status').innerText =
-            state.phase === 'STAGE_3_ANSWER'
-              ? 'Top 5 Finalists are typing their 1-line answers on their phones...'
-              : 'Audience voting is LIVE on all phones!';
 
           const box = document.getElementById('stage3-votes-list');
           box.innerHTML = '';
-          state.finalists.forEach((f, idx) => {
-            const d = document.createElement('div');
-            d.className = 'p-3 bg-gradient-to-r from-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-purple-500/40 text-purple-200 text-sm gap-3';
-            if (state.phase === 'STAGE_3_ANSWER') {
+
+          if (state.phase === 'STAGE_3_ANSWER') {
+            document.getElementById('s3-sub-status').innerText = 'Top 5 Finalists are typing their 1-line answers on their phones...';
+            state.finalists.forEach((f, idx) => {
+              const d = document.createElement('div');
+              d.className = 'p-3 bg-gradient-to-r from-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-purple-500/40 text-purple-200 text-sm gap-3';
               const statusBadge = f.locked
                 ? '<span class="text-emerald-400 bg-emerald-950/80 border border-emerald-600/40 px-2.5 py-1 rounded-lg text-xs">✓ Ready</span>'
                 : '<span class="text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg text-xs animate-pulse">Typing...</span>';
               d.innerHTML = `<span>#${idx + 1} ${f.name}</span>${statusBadge}`;
+              box.appendChild(d);
+            });
+          }
+          else if (state.phase === 'STAGE_3_VOTE') {
+            if (isTrial) {
+              document.getElementById('s3-sub-status').innerText = 'Practice Vote is LIVE on all phones!';
+              state.finalists.forEach((f, idx) => {
+                const d = document.createElement('div');
+                d.className = 'p-3 bg-gradient-to-r from-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-purple-500/40 text-purple-200 text-sm';
+                d.innerHTML = `<span>#${idx + 1} ${f.name}</span><span class="text-amber-400 bg-slate-900 px-3 py-1 rounded-lg font-mono">${f.votes || 0} Votes</span>`;
+                box.appendChild(d);
+              });
             } else {
-              const ansHtml = f.answer
-                ? `<div class="text-white font-semibold text-base mt-1">"${f.answer}"</div>`
-                : '';
+              document.getElementById('s3-sub-status').innerText = 'Anonymous Voting is LIVE — Vote for the best answer!';
+              (state.stage3Ballots || []).forEach(b => {
+                const d = document.createElement('div');
+                d.className = 'p-3.5 bg-gradient-to-r from-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-purple-500/40 text-sm gap-3';
+                d.innerHTML = `
+                  <div class="text-left">
+                    <div class="text-[11px] text-purple-300 uppercase tracking-wider font-extrabold">${b.label}</div>
+                    <div class="text-white font-semibold text-base mt-0.5">"${b.answer}"</div>
+                  </div>
+                  <span class="text-amber-400 bg-slate-900 px-3 py-1.5 rounded-lg shrink-0 font-mono">${b.votes || 0} Votes</span>
+                `;
+                box.appendChild(d);
+              });
+            }
+          }
+          else if (state.phase === 'STAGE_3_REVEAL') {
+            document.getElementById('s3-sub-status').innerText = 'Authors Revealed! (+25 pts per vote)';
+            (state.stage3Results || []).forEach((r, idx) => {
+              const d = document.createElement('div');
+              d.style.animationDelay = `${idx * 90}ms`;
+              d.className = 'animate-pop p-3.5 bg-gradient-to-r from-amber-950/70 via-purple-950 to-slate-800 rounded-xl flex justify-between items-center font-bold border border-amber-400/50 text-sm gap-3 shadow';
               d.innerHTML = `
                 <div class="text-left">
-                  <div class="text-xs text-purple-300 uppercase tracking-wider">#${idx + 1} ${f.name}</div>
-                  ${ansHtml}
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded text-xs font-black">#${idx + 1}</span>
+                    <span class="text-amber-300 font-black text-sm">✍️ ${r.authorName}</span>
+                    <span class="text-[11px] text-slate-400">(${r.label})</span>
+                  </div>
+                  <div class="text-white font-semibold text-base mt-1">"${r.answer}"</div>
                 </div>
-                <span class="text-amber-400 bg-slate-900 px-3 py-1.5 rounded-lg shrink-0 font-mono">${f.votes || 0} Votes</span>
+                <div class="text-right shrink-0">
+                  <div class="text-amber-400 bg-slate-900 px-3 py-1 rounded-lg font-mono">${r.votes} Vote${r.votes === 1 ? '' : 's'}</div>
+                  <div class="text-emerald-400 text-xs font-mono mt-1">+${r.pointsEarned} pts</div>
+                </div>
               `;
-            }
-            box.appendChild(d);
-          });
+              box.appendChild(d);
+            });
+          }
         }
       }
       else if (state.phase === 'PODIUM') {
