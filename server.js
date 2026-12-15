@@ -34,6 +34,8 @@ function loadQuestions() {
 
 let DECKS = loadQuestions();
 
+// Server-only map of ballotId -> finalistId so names/IDs never leak during blind voting
+
 let ballotOwnerMap = {};
 
 let gameState = {
@@ -59,6 +61,8 @@ let gameState = {
   stage3Results: []
 
 };
+
+// Throttled broadcast for 180+ concurrent users
 
 let broadcastTimer = null;
 
@@ -599,6 +603,8 @@ io.on('connection', (socket) => {
         f.votes = 0;
 
       });
+
+      // Shuffle answers and strip author names/IDs so voting is completely blind
 
       const shuffled = shuffleArray(gameState.finalists.map(f => ({
 
